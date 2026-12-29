@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
-import { ChevronDown, CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
 import {
@@ -20,7 +20,6 @@ export default function LiveAuction() {
   const [errorMessage, setErrorMessage] = useState('')
   const [showAllPlayers, setShowAllPlayers] = useState(false)
   const [showAllTeams, setShowAllTeams] = useState(false)
-  const [expandedTeamId, setExpandedTeamId] = useState(null)
 
   useEffect(() => subscribeAuctionOverview(
     (result) => {
@@ -233,20 +232,15 @@ export default function LiveAuction() {
                         const rosterCount = Number(team.rosterCount || 0)
                         const maxRosterSize = AUCTION_MAX_ROSTER_SIZE
                         const minRosterSize = AUCTION_MIN_ROSTER_SIZE
-                        const rosterPlayers = (team.rosterPlayerIds || [])
-                          .map((playerId) => playersById.get(playerId))
-                          .filter(Boolean)
-                        const isExpanded = expandedTeamId === team.id
                         return (
-                          <Fragment key={team.id}>
-                            <tr className={`${team.id === auction.currentTeamId ? 'is-leading ' : ''}${isExpanded ? 'is-expanded' : ''}`}>
+                            <tr
+                              key={team.id}
+                              className={team.id === auction.currentTeamId ? 'is-leading' : ''}
+                            >
                               <td>
-                                <button
+                                <Link
                                   className="live-auction-team-name"
-                                  type="button"
-                                  aria-expanded={isExpanded}
-                                  aria-controls={`live-team-roster-${team.id}`}
-                                  onClick={() => setExpandedTeamId(isExpanded ? null : team.id)}
+                                  to={`/auction/live/team/${encodeURIComponent(team.id)}`}
                                 >
                                   <span className="live-auction-team-rank">{String(index + 1).padStart(2, '0')}</span>
                                   {team.photoUrl
@@ -254,8 +248,7 @@ export default function LiveAuction() {
                                     : <span className="live-auction-team-logo-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
                                   <strong>{team.teamName}</strong>
                                   {team.id === auction.currentTeamId && <span className="live-auction-leading-tag">Leading</span>}
-                                  <ChevronDown className="live-auction-team-chevron" size={14} aria-hidden="true" />
-                                </button>
+                                </Link>
                               </td>
                               <td>
                                 <div className="live-auction-team-squad">
@@ -276,50 +269,6 @@ export default function LiveAuction() {
                               </td>
                               <td><strong className="live-auction-team-purse">{formatPoints(team.remainingPoints)}</strong></td>
                             </tr>
-                            {isExpanded && (
-                              <tr className="live-auction-team-detail-row">
-                                <td id={`live-team-roster-${team.id}`} colSpan={3}>
-                                  <div className="live-auction-team-detail">
-                                    <div className="live-auction-team-detail-summary">
-                                      <div><span>Players</span><strong>{rosterPlayers.length}/{maxRosterSize}</strong></div>
-                                      <div><span>Points spent</span><strong>{formatPoints(Number(team.spentPoints || 0) + Number(team.ownerFeePoints || 0))}</strong></div>
-                                      <div><span>Points remaining</span><strong>{formatPoints(team.remainingPoints)}</strong></div>
-                                    </div>
-                                    {rosterPlayers.length > 0 ? (
-                                      <ul className="live-auction-roster-list">
-                                        {rosterPlayers.map((player) => {
-                                          const isIconPlayer = player.id === team.iconPlayerId
-                                          const isOwnerPlayer = player.id === team.ownerPlayerId
-                                          const pointsPaid = player.soldFor ??
-                                            (isOwnerPlayer ? Number(team.ownerFeePoints || 0) : isIconPlayer ? Number(team.iconPlayerCost || 0) : null)
-                                          const playerType = getPlayerTypePresentation(player.playerType)
-                                          return (
-                                            <li key={player.id}>
-                                              {player.photoUrl
-                                                ? <img src={resolvePhotoUrl(player.photoUrl)} alt="" />
-                                                : <span className="live-auction-roster-placeholder">{player.name?.slice(0, 1).toUpperCase()}</span>}
-                                              <span className="live-auction-roster-player-copy">
-                                                <strong>{player.name}</strong>
-                                                <small>{playerType.label} · Age {player.age ?? '—'}</small>
-                                              </span>
-                                              <span className="live-auction-roster-player-role">
-                                                {isIconPlayer ? 'Icon player' : isOwnerPlayer ? 'Owner player' : 'Auction'}
-                                              </span>
-                                              <strong className="live-auction-roster-player-points">
-                                                {pointsPaid === null ? '—' : formatPoints(pointsPaid)}
-                                              </strong>
-                                            </li>
-                                          )
-                                        })}
-                                      </ul>
-                                    ) : (
-                                      <p className="live-auction-empty-roster">No players are currently listed on this roster.</p>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </Fragment>
                         )
                       })}
                     </tbody>

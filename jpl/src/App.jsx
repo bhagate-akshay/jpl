@@ -5,6 +5,7 @@ import AuctionControl from './pages/admin/AuctionControl'
 import PlayerForm from './pages/admin/PlayerForm'
 import TeamForm from './pages/admin/TeamForm'
 import LiveAuction from './pages/auction/LiveAuction'
+import LiveTeamDetails from './pages/auction/LiveTeamDetails'
 import Login from './pages/Login'
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
           element={<AdminRoute><AuctionControl /></AdminRoute>}
         />
         <Route path="/auction/live" element={<LiveAuction />} />
+        <Route path="/auction/live/team/:teamId" element={<LiveTeamDetails />} />
         <Route path="/admin/players/upload" element={<Navigate to="/admin/players" replace />} />
         <Route path="/admin/teams/upload" element={<Navigate to="/admin/teams" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
