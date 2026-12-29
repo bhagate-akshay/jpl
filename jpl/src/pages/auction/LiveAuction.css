@@ -941,3 +941,248 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
+
+.live-auction-panel-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.live-auction-panel-actions > span {
+  display: grid;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff4e2;
+  color: #98501f;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.live-auction-panel-actions > button {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid #eadac5;
+  border-radius: 7px;
+  background: #fff;
+  color: #8e4a20;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.live-auction-panel-actions > button:hover {
+  background: #fff8ed;
+}
+
+.live-auction-panel-actions > button:focus-visible,
+.live-auction-team-name:focus-visible {
+  outline: 3px solid rgba(212, 138, 67, 0.3);
+  outline-offset: 2px;
+}
+
+.live-auction-team-table-wrap {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.live-auction-team-name {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.live-auction-team-name:hover > strong {
+  color: #9a511f;
+}
+
+.live-auction-team-chevron {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #8b7d6c;
+  transition: transform 160ms ease;
+}
+
+.live-auction-team-table tr.is-expanded .live-auction-team-chevron {
+  transform: rotate(180deg);
+}
+
+.live-auction-team-detail-row > td {
+  padding: 0 10px 12px;
+  background: #fffbf6;
+  white-space: normal;
+}
+
+.live-auction-team-detail {
+  display: grid;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #f0e5d7;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.live-auction-team-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.live-auction-team-detail-summary > div {
+  display: grid;
+  gap: 3px;
+}
+
+.live-auction-team-detail-summary span {
+  color: #8b7d6c;
+  font-size: 9px;
+}
+
+.live-auction-team-detail-summary strong {
+  color: #493626;
+  font-size: 10px;
+}
+
+.live-auction-roster-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-auction-roster-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 0;
+  border-top: 1px solid #f2ece4;
+}
+
+.live-auction-roster-list img,
+.live-auction-roster-placeholder {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #f0e2cf;
+  border-radius: 7px;
+  background: #fff1dc;
+  color: #9a511f;
+  font-size: 11px;
+  font-weight: 750;
+  object-fit: cover;
+}
+
+.live-auction-roster-player-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.live-auction-roster-player-copy strong {
+  overflow: hidden;
+  color: #493626;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-auction-roster-player-copy small {
+  overflow: hidden;
+  color: #8b7d6c;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-auction-roster-player-role {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #f4f0e9;
+  color: #756755;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-auction-roster-player-points {
+  color: #9a511f;
+  font-size: 9px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.live-auction-empty-roster {
+  margin: 0;
+  color: #8b7d6c;
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .live-auction-panel-actions {
+    gap: 4px;
+  }
+
+  .live-auction-panel-actions > button {
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .live-auction-team-table tbody tr.live-auction-team-detail-row {
+    display: block;
+    padding: 0;
+  }
+
+  .live-auction-team-detail-row > td {
+    display: block;
+    padding: 0 0 10px;
+  }
+
+  .live-auction-team-detail {
+    padding: 8px;
+  }
+
+  .live-auction-team-detail-summary {
+    gap: 5px;
+  }
+
+  .live-auction-team-detail-summary strong {
+    font-size: 9px;
+  }
+
+  .live-auction-roster-list li {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .live-auction-roster-list img,
+  .live-auction-roster-placeholder {
+    width: 28px;
+    height: 28px;
+  }
+
+  .live-auction-roster-player-role {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .live-auction-roster-player-points {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
