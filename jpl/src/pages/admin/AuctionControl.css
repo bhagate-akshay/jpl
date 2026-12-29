@@ -1587,3 +1587,41 @@ img.auction-current-player-icon {
     font-size: 27px;
   }
 }
+
+.auction-budget-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid #eadac5;
+  border-radius: 8px;
+  background: #fff;
+  color: #8e4a20;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.auction-budget-button:hover:not(:disabled) {
+  background: #fff8ed;
+}
+
+.auction-budget-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 950px) {
+  .auction-control-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .auction-heading-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}

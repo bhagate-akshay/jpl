@@ -5,6 +5,7 @@ import AdminShell from '../../components/AdminShell'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { getPublicPlayers } from '../../services/playerService'
 import { getTeams } from '../../services/teamService'
+import { AUCTION_TEAM_BUDGET_POINTS } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { PLAYER_TYPE_LABELS } from '../../utils/playerTypePresentation'
 import './AdminDashboard.css'
@@ -102,7 +103,7 @@ export default function AdminDashboard() {
             <div className="admin-stat-details">
               <span>Teams registered</span>
               <strong>{isLoading ? '—' : teams.length}</strong>
-              <small>Each team starts with 50,000 points</small>
+              <small>Each team starts with {AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points</small>
             </div>
           </article>
         </section>

@@ -5,6 +5,7 @@ import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePaginati
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
+import { AUCTION_BID_INCREMENT_POINTS, AUCTION_OPENING_BID_POINTS } from '../../utils/auctionRules'
 
 const initialValues = {
   name: '',
@@ -238,10 +239,10 @@ export default function PlayerForm() {
             {photo.value && photoPreviewError && <p className="admin-form-field-error">Photo not found at {photo.value}</p>}
           </div>
           <div className="admin-form-summary admin-form-field-full">
-            <span className="admin-summary-value" aria-hidden="true">500</span>
+            <span className="admin-summary-value" aria-hidden="true">{AUCTION_OPENING_BID_POINTS.toLocaleString()}</span>
             <div className="admin-summary-copy">
               <strong>Opening bid</strong>
-              <span>Fixed base price. Bids increase in 100-point increments.</span>
+              <span>Fixed base price. Bids increase in {AUCTION_BID_INCREMENT_POINTS.toLocaleString()}-point increments.</span>
             </div>
             <span className="admin-summary-total">POINTS</span>
           </div>
