@@ -9,6 +9,16 @@ npm install
 npm run dev
 ```
 
+## Public deployment
+
+The GitHub Actions workflow builds this app and deploys it to GitHub Pages when
+changes are pushed to `main` or `Production`. In the repository's **Settings >
+Pages**, set **Build and deployment > Source** to **GitHub Actions**. The public
+site will be available at <https://bhagate-akshay.github.io/jpl/>.
+
+This deploys the frontend only. Firebase Authentication and Firestore must still
+be configured for sign-in and live data to work.
+
 ## Firebase setup
 
 Enable Email/Password sign-in in Firebase Authentication and create the
