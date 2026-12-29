@@ -1,79 +1,193 @@
-import { useState } from 'react'
-import { signOut } from 'firebase/auth'
-import { Link, useNavigate } from 'react-router-dom'
-import { auth } from '../../services/firebase'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowUpRight, CircleDollarSign, Plus, Search, Shield, UsersRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import AdminShell from '../../components/AdminShell'
+import { getPublicPlayers } from '../../services/playerService'
+import { getTeams } from '../../services/teamService'
 import './AdminDashboard.css'
 
+const playerTypeLabels = {
+  batsman: 'Batsman',
+  bowler: 'Bowler',
+  allrounder: 'All-rounder',
+}
+
+function getStatusLabel(player) {
+  if (player.status === 'icon' || player.isIconPlayer) return 'Icon player'
+  if (player.status === 'available') return 'Available'
+  return player.status || 'Registered'
+}
+
 export default function AdminDashboard() {
-  const navigate = useNavigate()
-  const user = auth.currentUser
-  const [isSigningOut, setIsSigningOut] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
+  const [players, setPlayers] = useState([])
+  const [teams, setTeams] = useState([])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
 
-  const handleSignOut = async () => {
-    setErrorMessage('')
-    setIsSigningOut(true)
+  useEffect(() => {
+    let isMounted = true
+    Promise.all([getPublicPlayers(), getTeams()])
+      .then(([playerResult, teamResult]) => {
+        if (!isMounted) return
+        setPlayers(playerResult)
+        setTeams(teamResult)
+      })
+      .catch((error) => {
+        console.error('Could not load admin dashboard data:', error)
+        if (isMounted) setLoadError('Could not load dashboard data. Check your admin access and refresh the page.')
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false)
+      })
 
-    try {
-      await signOut(auth)
-      navigate('/login', { replace: true })
-    } catch (error) {
-      console.error('Sign-out failed:', error)
-      setErrorMessage('We could not sign you out. Please try again.')
-      setIsSigningOut(false)
+    return () => {
+      isMounted = false
     }
-  }
+  }, [])
+
+  const filteredPlayers = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase()
+    if (!query) return players
+
+    return players.filter((player) =>
+      [player.name, player.playerType, player.status]
+        .some((value) => String(value || '').toLowerCase().includes(query)),
+    )
+  }, [players, searchTerm])
+
+  const availablePlayers = players.filter((player) => player.status === 'available').length
 
   return (
-    <main className="admin-page">
-      <header className="admin-header">
-        <Link className="admin-brand" to="/admin/dashboard">
-          <span className="admin-brand-mark" aria-hidden="true">C</span>
-          <span>CRICKET AUCTION</span>
-        </Link>
-        <div className="admin-account">
-          <span>{user?.email}</span>
-          <button
-            type="button"
-            className="admin-signout"
-            onClick={handleSignOut}
-            disabled={isSigningOut}
-          >
-            {isSigningOut ? 'Signing out...' : 'Sign out'}
-          </button>
-        </div>
-      </header>
-
-      <section className="admin-content">
-        <p className="admin-eyebrow">CONTROL ROOM</p>
-        <h1>Admin dashboard</h1>
-        <p className="admin-intro">
-          You’re signed in and ready to manage your cricket auction.
-        </p>
-
-        {errorMessage && (
-          <p className="admin-error" role="alert">
-            {errorMessage}
-          </p>
-        )}
-
-        <div className="admin-welcome-card">
-          <span className="admin-card-icon" aria-hidden="true">C</span>
+    <AdminShell>
+      <main className="admin-dashboard-content">
+        <div className="admin-dashboard-heading">
           <div>
-            <h2>Welcome to the auction control room</h2>
-            <p>
-              Signed in as <strong>{user?.email}</strong>. Use the links below
-              to manage players and teams. Auction controls are coming in a
-              later step.
-            </p>
+            <p className="admin-eyebrow">OVERVIEW</p>
+            <h1>Dashboard</h1>
+            <p className="admin-dashboard-intro">Your auction workspace at a glance. Manage players and teams from here.</p>
           </div>
+          <Link className="admin-primary-action" to="/admin/players">
+            <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
+            <span>Add player</span>
+          </Link>
         </div>
 
-        <nav className="admin-actions" aria-label="Admin tools">
-          <Link to="/admin/players">Add player</Link>
-          <Link to="/admin/teams">Add team</Link>
-        </nav>
-      </section>
-    </main>
+        {loadError && <p className="admin-dashboard-error" role="alert">{loadError}</p>}
+
+        <section className="admin-dashboard-stats" aria-label="Auction summary">
+          <article className="admin-stat-card">
+            <span className="admin-stat-icon admin-stat-icon-orange"><UsersRound size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+            <div className="admin-stat-details">
+              <span>Total players</span>
+              <strong>{isLoading ? '—' : players.length}</strong>
+              <small>Registered in the auction pool</small>
+            </div>
+          </article>
+          <article className="admin-stat-card">
+            <span className="admin-stat-icon admin-stat-icon-green"><CircleDollarSign size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+            <div className="admin-stat-details">
+              <span>Available players</span>
+              <strong>{isLoading ? '—' : availablePlayers}</strong>
+              <small>Ready to be assigned or auctioned</small>
+            </div>
+          </article>
+          <article className="admin-stat-card">
+            <span className="admin-stat-icon admin-stat-icon-gold"><Shield size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+            <div className="admin-stat-details">
+              <span>Teams registered</span>
+              <strong>{isLoading ? '—' : teams.length}</strong>
+              <small>Each team starts with 50,000 points</small>
+            </div>
+          </article>
+        </section>
+
+        <section className="admin-dashboard-panel" aria-labelledby="dashboard-player-list">
+          <header className="admin-dashboard-panel-header">
+            <div>
+              <p className="admin-eyebrow">AUCTION ROSTER</p>
+              <h2 id="dashboard-player-list">Players</h2>
+              <p className="admin-panel-description">Review player profiles and keep your auction list up to date.</p>
+            </div>
+            <div className="admin-panel-actions">
+              {!isLoading && players.length > 0 && (
+                <label className="admin-player-search">
+                  <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search players"
+                    aria-label="Search players"
+                  />
+                </label>
+              )}
+              <Link className="admin-panel-link" to="/admin/players">
+                Manage players <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </header>
+
+          {isLoading ? (
+            <div className="admin-dashboard-state">Loading players...</div>
+          ) : loadError ? (
+            <div className="admin-dashboard-state admin-dashboard-state-error">{loadError}</div>
+          ) : players.length === 0 ? (
+            <div className="admin-dashboard-empty">
+              <span className="admin-empty-icon"><UsersRound size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+              <h3>No players yet</h3>
+              <p>Add your first player to start building the auction list.</p>
+              <Link className="admin-empty-action" to="/admin/players">
+                <Plus size={15} aria-hidden="true" /> Add first player
+              </Link>
+            </div>
+          ) : filteredPlayers.length === 0 ? (
+            <div className="admin-dashboard-state">No players match “{searchTerm}”.</div>
+          ) : (
+            <div className="admin-dashboard-table-wrap">
+              <table className="admin-dashboard-table">
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Player type</th>
+                    <th>Age</th>
+                    <th>Opening bid</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPlayers.map((player) => (
+                    <tr key={player.id}>
+                      <td>
+                        <span className="admin-dashboard-player">
+                          {player.photoUrl
+                            ? <img src={player.photoUrl} alt="" />
+                            : <span className="admin-dashboard-player-placeholder">{player.name?.slice(0, 1).toUpperCase()}</span>}
+                          <strong>{player.name}</strong>
+                        </span>
+                      </td>
+                      <td>{playerTypeLabels[player.playerType] || player.playerType || '—'}</td>
+                      <td>{player.age ?? '—'}</td>
+                      <td>{(player.basePoints ?? 500).toLocaleString()} pts</td>
+                      <td>
+                        <span className={`admin-dashboard-status ${player.status === 'available' ? 'is-available' : ''}`}>
+                          {getStatusLabel(player)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {!isLoading && !loadError && players.length > 0 && (
+            <footer className="admin-dashboard-panel-footer">
+              Showing {filteredPlayers.length} of {players.length} players
+            </footer>
+          )}
+        </section>
+      </main>
+    </AdminShell>
   )
 }

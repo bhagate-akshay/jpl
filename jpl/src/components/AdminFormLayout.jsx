@@ -1,18 +1,9 @@
-import { Link } from 'react-router-dom'
-import '../pages/admin/AdminDashboard.css'
+import AdminShell from './AdminShell'
 import './AdminForms.css'
 
 export default function AdminFormLayout({ eyebrow, title, description, children }) {
   return (
-    <main className="admin-page">
-      <header className="admin-header">
-        <Link className="admin-brand" to="/admin/dashboard">
-          <span className="admin-brand-mark" aria-hidden="true">C</span>
-          <span>CRICKET AUCTION</span>
-        </Link>
-        <Link className="admin-back-link" to="/admin/dashboard">Back to dashboard</Link>
-      </header>
-
+    <AdminShell>
       <section className="admin-form-content">
         <div className="admin-page-heading">
           <div className="admin-page-heading-copy">
@@ -24,6 +15,6 @@ export default function AdminFormLayout({ eyebrow, title, description, children 
         </div>
         {children}
       </section>
-    </main>
+    </AdminShell>
   )
 }

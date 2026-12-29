@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import AdminFormLayout from '../../components/AdminFormLayout'
-import { addPlayer, getPlayers } from '../../services/playerService'
+import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, validatePlayerForm } from '../../utils/importValidation'
+import { isPlayerDeletable } from '../../utils/playerRules'
 
 const initialValues = {
   name: '',
@@ -17,6 +18,8 @@ const tshirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL']
 export default function PlayerForm() {
   const [values, setValues] = useState(initialValues)
   const [players, setPlayers] = useState([])
+  const [editingPlayerId, setEditingPlayerId] = useState(null)
+  const [deletingPlayerId, setDeletingPlayerId] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -57,6 +60,30 @@ export default function PlayerForm() {
     setPlayers(await getPlayers())
   }
 
+  const cancelEdit = () => {
+    setEditingPlayerId(null)
+    setValues(initialValues)
+    setFieldErrors({})
+    setErrorMessage('')
+    setPhotoPreviewError(false)
+  }
+
+  const startEdit = (player) => {
+    setEditingPlayerId(player.id)
+    setValues({
+      name: player.name || '',
+      age: player.age == null ? '' : String(player.age),
+      contact: player.contact || '',
+      playerType: player.playerType || '',
+      tshirtSize: player.tshirtSize || '',
+      photoPath: player.photoUrl || '',
+    })
+    setFieldErrors({})
+    setErrorMessage('')
+    setSuccessMessage('')
+    setPhotoPreviewError(false)
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setErrorMessage('')
@@ -67,32 +94,68 @@ export default function PlayerForm() {
 
     setIsSaving(true)
     try {
-      await addPlayer(result.value)
+      if (editingPlayerId) {
+        await updatePlayer(editingPlayerId, result.value)
+      } else {
+        await addPlayer(result.value)
+      }
+      setEditingPlayerId(null)
       setValues(initialValues)
       setPhotoPreviewError(false)
       setFieldErrors({})
-      setSuccessMessage('Player added successfully. Contact details are visible only to admins.')
+      setSuccessMessage(editingPlayerId
+        ? 'Player details updated successfully.'
+        : 'Player added successfully. Contact details are visible only to admins.')
       try {
         await refreshPlayers()
       } catch (error) {
-        console.error('Player was added, but the list could not refresh:', error)
-        setSuccessMessage('Player was added, but the list could not refresh. Reload the page to see it.')
+        console.error('Player was saved, but the list could not refresh:', error)
+        setSuccessMessage('Player was saved, but the list could not refresh. Reload the page to see it.')
       }
     } catch (error) {
-      console.error('Could not add player:', error)
-      setErrorMessage(error.message || 'Could not add the player. Please try again.')
+      console.error('Could not save player:', error)
+      setErrorMessage(error.message || 'Could not save the player. Please try again.')
     } finally {
       setIsSaving(false)
     }
   }
 
+  const handleDelete = async (player) => {
+    if (!window.confirm(`Delete ${player.name}? This also removes the player's private contact details.`)) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+    setDeletingPlayerId(player.id)
+    try {
+      await deletePlayer(player.id)
+      if (editingPlayerId === player.id) cancelEdit()
+      setSuccessMessage(`${player.name} was deleted.`)
+      try {
+        await refreshPlayers()
+      } catch (error) {
+        console.error('Player was deleted, but the list could not refresh:', error)
+        setSuccessMessage('Player was deleted, but the list could not refresh. Reload the page to see the changes.')
+      }
+    } catch (error) {
+      console.error('Could not delete player:', error)
+      setErrorMessage(error.message || 'Could not delete the player. Please try again.')
+    } finally {
+      setDeletingPlayerId(null)
+    }
+  }
+
   const photo = normalizePhotoPath(values.photoPath, 'players')
+  const isEditing = Boolean(editingPlayerId)
 
   return (
     <AdminFormLayout
-      eyebrow="PLAYER MANAGEMENT"
-      title="Add a player"
-      description="Create a player profile for the auction. Photos stay in the project assets folder, and contact details are stored privately."
+      eyebrow={isEditing ? 'PLAYER MANAGEMENT / EDIT' : 'PLAYER MANAGEMENT'}
+      title={isEditing ? 'Edit player' : 'Add a player'}
+      description={isEditing
+        ? 'Update this player’s profile. Contact details remain visible to admins only.'
+        : 'Create a player profile for the auction. Photos stay in the project assets folder, and contact details are stored privately.'}
     >
       {loadError && <p className="admin-form-alert admin-form-alert-error" role="alert">{loadError}</p>}
       {errorMessage && <p className="admin-form-alert admin-form-alert-error" role="alert">{errorMessage}</p>}
@@ -100,10 +163,10 @@ export default function PlayerForm() {
 
       <form className="admin-data-card" onSubmit={handleSubmit} noValidate>
         <div className="admin-card-heading">
-          <span className="admin-card-step" aria-hidden="true">01</span>
+          <span className="admin-card-step" aria-hidden="true">{isEditing ? 'EDIT' : '01'}</span>
           <div>
-            <h2>Player profile</h2>
-            <p>Complete the details used for player registration and auction listings.</p>
+            <h2>{isEditing ? 'Edit player details' : 'Player profile'}</h2>
+            <p>{isEditing ? 'Make the required changes and save the updated profile.' : 'Complete the details used for player registration and auction listings.'}</p>
           </div>
           <span className="admin-required-note"><span className="admin-required-mark">*</span> Required fields</span>
         </div>
@@ -165,9 +228,16 @@ export default function PlayerForm() {
         </div>
         <div className="admin-form-submit-row">
           <p className="admin-form-submit-note">Player contact details are visible to admins only.</p>
-          <button className="admin-form-submit" type="submit" disabled={isSaving}>
-            {isSaving ? 'Saving player...' : 'Add player'}
-          </button>
+          <div className="admin-form-submit-actions">
+            {isEditing && (
+              <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
+                Cancel
+              </button>
+            )}
+            <button className="admin-form-submit" type="submit" disabled={isSaving || deletingPlayerId !== null}>
+              {isSaving ? 'Saving player...' : isEditing ? 'Update player' : 'Add player'}
+            </button>
+          </div>
         </div>
       </form>
 
@@ -184,7 +254,7 @@ export default function PlayerForm() {
           <div className="admin-table-wrap">
             <table className="admin-data-table">
               <thead>
-                <tr><th>Player</th><th>Age</th><th>Contact (admin only)</th><th>Type</th><th>T-shirt</th><th>Opening bid</th></tr>
+                <tr><th>Player</th><th>Age</th><th>Contact (admin only)</th><th>Type</th><th>T-shirt</th><th>Opening bid</th><th>Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {players.map((player) => (
@@ -195,6 +265,33 @@ export default function PlayerForm() {
                     <td>{player.playerType}</td>
                     <td>{player.tshirtSize}</td>
                     <td>{player.basePoints} pts</td>
+                    <td>
+                      <span className={`admin-player-status ${isPlayerDeletable(player) ? 'admin-player-status-available' : 'admin-player-status-assigned'}`}>
+                        {player.status === 'available' ? 'Available' : player.status === 'icon' ? 'Icon player' : player.status || 'Assigned'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="admin-table-actions">
+                        <button
+                          className="admin-row-action"
+                          type="button"
+                          onClick={() => startEdit(player)}
+                          disabled={isSaving || deletingPlayerId !== null}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="admin-row-action admin-row-action-danger"
+                          type="button"
+                          onClick={() => handleDelete(player)}
+                          disabled={!isPlayerDeletable(player) || isSaving || deletingPlayerId !== null}
+                          title={isPlayerDeletable(player) ? 'Delete player' : 'Players assigned to a team or auction cannot be deleted'}
+                          aria-label={`Delete ${player.name}`}
+                        >
+                          {deletingPlayerId === player.id ? 'Deleting...' : 'Delete'}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocs,
   runTransaction,
@@ -7,6 +8,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { nameDocumentId, normalizeName } from '../utils/importValidation'
+import { isPlayerDeletable } from '../utils/playerRules'
 
 const playersCollection = collection(db, 'players')
 const privatePlayersCollection = collection(db, 'playerPrivate')
@@ -23,22 +25,45 @@ const formatWriteError = (error) => {
   return error instanceof Error ? error : new Error('Could not save the player.')
 }
 
+async function ensureUniquePlayerName(normalizedName, excludedPlayerId = null) {
+  const existingPlayers = await getDocs(playersCollection)
+  const duplicate = existingPlayers.docs.find((snapshot) => {
+    if (snapshot.id === excludedPlayerId) return false
+
+    const existingPlayer = snapshot.data()
+    const existingName =
+      existingPlayer.normalizedName || normalizeName(existingPlayer.name || '')
+    return existingName === normalizedName
+  })
+
+  if (duplicate) return duplicate.id
+  return null
+}
+
+export async function getPublicPlayers() {
+  const playersSnapshot = await getDocs(playersCollection)
+
+  return playersSnapshot.docs
+    .map((playerSnapshot) => ({
+      id: playerSnapshot.id,
+      ...playerSnapshot.data(),
+    }))
+    .sort((left, right) => left.name.localeCompare(right.name))
+}
+
 export async function getPlayers() {
-  const [playersSnapshot, privatePlayersSnapshot] = await Promise.all([
-    getDocs(playersCollection),
+  const [players, privatePlayersSnapshot] = await Promise.all([
+    getPublicPlayers(),
     getDocs(privatePlayersCollection),
   ])
   const contactsByPlayerId = new Map(
     privatePlayersSnapshot.docs.map((snapshot) => [snapshot.id, snapshot.data().contact]),
   )
 
-  return playersSnapshot.docs
-    .map((playerSnapshot) => ({
-      id: playerSnapshot.id,
-      ...playerSnapshot.data(),
-      contact: contactsByPlayerId.get(playerSnapshot.id) || '',
-    }))
-    .sort((left, right) => left.name.localeCompare(right.name))
+  return players.map((player) => ({
+    ...player,
+    contact: contactsByPlayerId.get(player.id) || '',
+  }))
 }
 
 export async function addPlayer(player) {
@@ -46,15 +71,7 @@ export async function addPlayer(player) {
   const privatePlayerReference = doc(privatePlayersCollection, playerReference.id)
 
   try {
-    const existingPlayers = await getDocs(playersCollection)
-    const duplicate = existingPlayers.docs.find((snapshot) => {
-      const existingPlayer = snapshot.data()
-      const existingName =
-        existingPlayer.normalizedName || normalizeName(existingPlayer.name || '')
-      return existingName === player.normalizedName
-    })
-
-    if (duplicate) {
+    if (await ensureUniquePlayerName(player.normalizedName)) {
       throw new Error(`A player named "${player.name}" already exists.`)
     }
 
@@ -88,4 +105,84 @@ export async function addPlayer(player) {
   }
 
   return playerReference.id
+}
+
+export async function updatePlayer(playerId, player) {
+  const playerReference = doc(playersCollection, playerId)
+  const privatePlayerReference = doc(privatePlayersCollection, playerId)
+
+  try {
+    if (await ensureUniquePlayerName(player.normalizedName, playerId)) {
+      throw new Error(`A player named "${player.name}" already exists.`)
+    }
+
+    await runTransaction(db, async (transaction) => {
+      const playerSnapshot = await transaction.get(playerReference)
+      if (!playerSnapshot.exists()) {
+        throw new Error('This player no longer exists. Refresh the list and try again.')
+      }
+
+      const currentPlayer = playerSnapshot.data()
+      const teamReference = currentPlayer.iconTeamId
+        ? doc(db, 'teams', currentPlayer.iconTeamId)
+        : null
+
+      await transaction.get(privatePlayerReference)
+      const teamSnapshot = teamReference ? await transaction.get(teamReference) : null
+      if (teamSnapshot && !teamSnapshot.exists()) {
+        throw new Error('The player’s assigned team could not be found. Update was cancelled.')
+      }
+
+      transaction.update(playerReference, {
+        name: player.name,
+        normalizedName: player.normalizedName,
+        age: player.age,
+        playerType: player.playerType,
+        tshirtSize: player.tshirtSize,
+        photoUrl: player.photoUrl,
+        basePoints: 500,
+        contact: deleteField(),
+        updatedAt: serverTimestamp(),
+      })
+      transaction.set(
+        privatePlayerReference,
+        { contact: player.contact, updatedAt: serverTimestamp() },
+        { merge: true },
+      )
+
+      if (teamReference) {
+        transaction.update(teamReference, {
+          iconPlayerName: player.name,
+          updatedAt: serverTimestamp(),
+        })
+      }
+    })
+  } catch (error) {
+    throw formatWriteError(error)
+  }
+}
+
+export async function deletePlayer(playerId) {
+  const playerReference = doc(playersCollection, playerId)
+  const privatePlayerReference = doc(privatePlayersCollection, playerId)
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const playerSnapshot = await transaction.get(playerReference)
+      if (!playerSnapshot.exists()) {
+        throw new Error('This player no longer exists. Refresh the list and try again.')
+      }
+
+      const player = playerSnapshot.data()
+      if (!isPlayerDeletable(player)) {
+        throw new Error('Only unassigned players can be deleted. Players assigned to a team or auction are protected.')
+      }
+
+      await transaction.get(privatePlayerReference)
+      transaction.delete(playerReference)
+      transaction.delete(privatePlayerReference)
+    })
+  } catch (error) {
+    throw formatWriteError(error)
+  }
 }

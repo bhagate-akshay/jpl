@@ -7,6 +7,7 @@ import {
   validatePlayerForm,
   validateTeamForm,
 } from '../src/utils/importValidation.js'
+import { isPlayerDeletable } from '../src/utils/playerRules.js'
 
 test('normalized names produce stable, slash-safe Firestore document IDs', () => {
   const normalizedName = normalizeName('Kolhapur/Kings')
@@ -14,6 +15,13 @@ test('normalized names produce stable, slash-safe Firestore document IDs', () =>
   assert.equal(normalizedName, normalizeName('kolhapur/kings'))
   assert.ok(!nameDocumentId(normalizedName).includes('/'))
   assert.notEqual(nameDocumentId(normalizedName), nameDocumentId(normalizeName('Kolhapur Kings')))
+})
+
+test('player deletion is restricted to unassigned available players', () => {
+  assert.equal(isPlayerDeletable({ status: 'available' }), true)
+  assert.equal(isPlayerDeletable({ status: 'icon', isIconPlayer: true }), false)
+  assert.equal(isPlayerDeletable({ status: 'available', teamId: 'team-1' }), false)
+  assert.equal(isPlayerDeletable({ status: 'sold', soldFor: 1000 }), false)
 })
 
 const validPlayer = {

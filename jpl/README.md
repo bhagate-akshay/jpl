@@ -39,7 +39,9 @@ in the admin-only `teamPrivate` and `playerPrivate` collections.
 
 Sign in as an active admin and use the Add player and Add team links on the
 admin dashboard. Add players before creating teams so each team can select an
-available icon player.
+available icon player. Existing player rows provide Edit and Delete actions.
+Deletion is restricted to available, unassigned players; players connected to
+a team or auction are protected.
 
 Player entries require a name, age, contact number, player type (batsman,
 bowler, or all-rounder), T-shirt size, and photo path. The opening bid is fixed
