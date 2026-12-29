@@ -7,15 +7,17 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { nameDocumentId, normalizeName } from '../utils/importValidation'
+import {
+  AUCTION_OWNER_FEE_POINTS,
+  AUCTION_TEAM_BUDGET_POINTS,
+  getTeamBudgetUpdateState,
+} from '../utils/auctionRules'
 import { isTeamDeletable } from '../utils/teamRules'
 
 const playersCollection = collection(db, 'players')
 const teamsCollection = collection(db, 'teams')
 const privateTeamsCollection = collection(db, 'teamPrivate')
 const auctionReference = doc(db, 'auctions', 'current')
-const TEAM_BUDGET_POINTS = 50000
-const OWNER_PLAYING_FEE = 5000
-
 function ensureAuctionIsNotRunning(auctionSnapshot) {
   if (auctionSnapshot.exists() && auctionSnapshot.data().status === 'running') {
     throw new Error('Teams cannot be changed while the auction is running.')
@@ -71,6 +73,28 @@ export async function getTeams({ includePrivate = false } = {}) {
       ...(includePrivate ? { ownerEmail: ownerEmails.get(teamSnapshot.id) || '' } : {}),
     }))
     .sort((left, right) => left.teamName.localeCompare(right.teamName))
+}
+
+export async function updateExistingTeamBudgets() {
+  try {
+    const snapshot = await getDocs(teamsCollection)
+    return await runTransaction(db, async (transaction) => {
+      const currentTeams = await Promise.all(snapshot.docs.map(async (teamSnapshot) => {
+        const reference = doc(teamsCollection, teamSnapshot.id)
+        const currentSnapshot = await transaction.get(reference)
+        return { reference, currentSnapshot }
+      }))
+      const existingTeams = currentTeams.filter(({ currentSnapshot }) => currentSnapshot.exists())
+
+      existingTeams.forEach(({ reference, currentSnapshot }) => {
+        transaction.update(reference, getTeamBudgetUpdateState(currentSnapshot.data()))
+      })
+
+      return existingTeams.length
+    })
+  } catch (error) {
+    throw formatWriteError(error)
+  }
 }
 
 export async function addTeam(team) {
@@ -142,7 +166,7 @@ export async function addTeam(team) {
         throw new Error('The selected team owner is no longer available. Refresh the form.')
       }
 
-      const ownerFeePoints = team.ownerPlays ? OWNER_PLAYING_FEE : 0
+      const ownerFeePoints = team.ownerPlays ? AUCTION_OWNER_FEE_POINTS : 0
       transaction.set(teamReference, {
         teamName: team.teamName,
         normalizedName: team.normalizedName,
@@ -155,9 +179,9 @@ export async function addTeam(team) {
         iconPlayerName: iconPlayer.name,
         iconPlayerCost: 0,
         photoUrl: team.photoUrl,
-        budgetPoints: TEAM_BUDGET_POINTS,
+        budgetPoints: AUCTION_TEAM_BUDGET_POINTS,
         spentPoints: 0,
-        remainingPoints: TEAM_BUDGET_POINTS - ownerFeePoints,
+        remainingPoints: AUCTION_TEAM_BUDGET_POINTS - ownerFeePoints,
         rosterPlayerIds: ownerPlayerId
           ? [team.iconPlayerId, ownerPlayerId]
           : [team.iconPlayerId],
@@ -336,12 +360,12 @@ export async function updateTeam(teamId, team) {
         throw new Error('Choose an available player as the team owner.')
       }
 
-      const budgetPoints = currentTeam.budgetPoints ?? TEAM_BUDGET_POINTS
+      const budgetPoints = AUCTION_TEAM_BUDGET_POINTS
       const spentPoints = currentTeam.spentPoints ?? 0
-      const ownerFeePoints = team.ownerPlays ? OWNER_PLAYING_FEE : 0
+      const ownerFeePoints = team.ownerPlays ? AUCTION_OWNER_FEE_POINTS : 0
       const remainingPoints = budgetPoints - spentPoints - ownerFeePoints
       if (remainingPoints < 0) {
-        throw new Error('This team cannot afford the 5,000-point owner participation fee.')
+        throw new Error(`This team cannot afford the ${AUCTION_OWNER_FEE_POINTS.toLocaleString()}-point owner participation fee.`)
       }
 
       if (!Array.isArray(currentTeam.rosterPlayerIds) ||
@@ -386,6 +410,7 @@ export async function updateTeam(teamId, team) {
         iconPlayerName: selectedIconPlayer.name,
         iconPlayerCost: isChangingIconPlayer ? 0 : (currentTeam.iconPlayerCost ?? 0),
         photoUrl: team.photoUrl,
+        budgetPoints,
         remainingPoints,
         rosterPlayerIds,
         rosterCount: rosterPlayerIds.length,

@@ -56,27 +56,30 @@ a team or auction are protected.
 
 Player entries require a name, age, contact number, player type (batsman,
 bowler, or all-rounder), T-shirt size, and photo path. The opening bid is fixed
-at 500 points; auction bids increase in 100-point increments. Contact numbers
+at 500 points; each later bid increases by 1,000 points. Contact numbers
 are stored in `playerPrivate` and are not included in public player documents.
 
 Team entries require a team name, one available icon player, and a team photo
 path. Owner email is optional and stored privately. If the owner participates,
 select an available player for the owner; that player is reserved from the
-auction and 5,000 points are deducted from the team's budget.
+auction and 10,000 points are deducted from the team's budget.
 
-Each team starts with 50,000 points. The free icon player always counts toward
+Each team starts with 70,000 points. The free icon player always counts toward
 the 8-10 roster slots; the owner counts when participating. Icon and
 participating owner players are assigned to one team and cannot be auctioned.
 
 ### Auction control
 
 Active admins can run the auction at `/admin/auction`. The opening bid is 500
-points and each new bid increases by 100. Admins record bids, sell the current
+points and each new bid increases by 1,000. Admins record bids, sell the current
 player to the leading team, or mark the player unsold. Admins can pause and
 resume bidding. Finishing early marks the current and queued eligible players
 unsold while preserving sold results. Resetting clears auction results,
 restores team rosters and budgets, and returns auctioned players to available;
 player/team records, photos, and icon/owner assignments are retained. The
+Update team budgets action raises existing teams to 70,000 points while
+preserving existing spending, rosters, player/team records, and auction
+progress. The
 read-only live board is available at `/auction/live` for display to teams and
 viewers. Team details cannot be changed while an auction is running or paused.
 Unsold players are not automatically re-auctioned. An auction may finish with

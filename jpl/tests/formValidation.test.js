@@ -14,6 +14,7 @@ import {
   canTeamPlaceAuctionBid,
   getNextAuctionBid,
   getTeamAuctionResetState,
+  getTeamBudgetUpdateState,
   isAvailableAuctionPlayer,
 } from '../src/utils/auctionRules.js'
 
@@ -195,20 +196,20 @@ test('team owner player is optional unless the owner participates', () => {
   assert.match(ownerPlaying.errors.ownerPlayerId, /Choose an available player/)
 })
 
-test('auction bids start at 500 and increase by 100 within team limits', () => {
+test('auction bids start at 500 and increase by 1000 within team limits', () => {
   assert.equal(getNextAuctionBid({ currentTeamId: null, currentBidPoints: 500 }), 500)
-  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 900 }), 1000)
+  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 500 }), 1500)
 
-  const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 1000 }
-  assert.equal(canTeamPlaceAuctionBid(team, 1000), true)
-  assert.equal(canTeamPlaceAuctionBid(team, 1001), false)
+  const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 1500 }
+  assert.equal(canTeamPlaceAuctionBid(team, 1500), true)
+  assert.equal(canTeamPlaceAuctionBid(team, 1501), false)
   assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 10 }, 500), false)
 })
 
 test('auction reset restores team rosters and budgets without losing owner assignments', () => {
   const resetState = getTeamAuctionResetState({
-    budgetPoints: 50000,
-    ownerFeePoints: 5000,
+    budgetPoints: 70000,
+    ownerFeePoints: 10000,
     ownerPlays: true,
     ownerPlayerId: 'owner-1',
     iconPlayerId: 'icon-1',
@@ -220,7 +221,7 @@ test('auction reset restores team rosters and budgets without losing owner assig
 
   assert.deepEqual(resetState, {
     spentPoints: 0,
-    remainingPoints: 45000,
+    remainingPoints: 60000,
     rosterPlayerIds: ['icon-1', 'owner-1'],
     rosterCount: 2,
   })
@@ -235,10 +236,44 @@ test('auction reset restores team rosters and budgets without losing owner assig
   const legacyOwner = getTeamAuctionResetState({
     iconPlayerId: 'icon-3',
     ownerPlays: true,
-    ownerFeePoints: 5000,
   })
   assert.deepEqual(legacyOwner.rosterPlayerIds, ['icon-3'])
   assert.equal(legacyOwner.rosterCount, 2)
+  assert.equal(legacyOwner.remainingPoints, 60000)
+})
+
+test('team budget update preserves spending and applies the new owner fee', () => {
+  assert.deepEqual(getTeamBudgetUpdateState({
+    ownerPlays: true,
+    spentPoints: 2500,
+    remainingPoints: 42500,
+  }), {
+    budgetPoints: 70000,
+    ownerFeePoints: 10000,
+    remainingPoints: 57500,
+  })
+
+  assert.deepEqual(getTeamBudgetUpdateState({
+    ownerPlays: false,
+    spentPoints: 2500,
+    remainingPoints: 47500,
+  }), {
+    budgetPoints: 70000,
+    ownerFeePoints: 0,
+    remainingPoints: 67500,
+  })
+
+  assert.equal(getTeamBudgetUpdateState({
+    ownerPlays: true,
+    budgetPoints: 50000,
+    ownerFeePoints: 5000,
+    remainingPoints: 42500,
+  }).remainingPoints, 57500)
+
+  assert.throws(
+    () => getTeamBudgetUpdateState({ ownerPlays: true, spentPoints: 70000 }),
+    /existing spending exceeds the new budget/,
+  )
 })
 
 test('auction eligibility excludes assigned and reserved players', () => {

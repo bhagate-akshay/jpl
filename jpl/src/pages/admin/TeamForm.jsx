@@ -4,6 +4,7 @@ import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addTeam, deleteTeam, getAvailableTeamPlayers, getTeams, updateTeam } from '../../services/teamService'
 import { normalizePhotoPath, resolvePhotoUrl, validateTeamForm } from '../../utils/importValidation'
+import { AUCTION_OWNER_FEE_POINTS, AUCTION_TEAM_BUDGET_POINTS } from '../../utils/auctionRules'
 import { isTeamDeletable } from '../../utils/teamRules'
 
 const initialValues = {
@@ -273,7 +274,7 @@ export default function TeamForm() {
               <input name="ownerPlays" type="checkbox" checked={values.ownerPlays} onChange={updateField} />
               <span>
                 Owner participates in the auction
-                <span className="admin-form-help">Adds the selected owner to the roster and deducts 5,000 points.</span>
+                <span className="admin-form-help">Adds the selected owner to the roster and deducts {AUCTION_OWNER_FEE_POINTS.toLocaleString()} points.</span>
               </span>
             </label>
             <div className="admin-form-field admin-team-owner-field">
@@ -288,8 +289,8 @@ export default function TeamForm() {
             </div>
           </div>
           <div className="admin-rule-summary" aria-label="Team budget and roster summary">
-            <div className="admin-rule-summary-item"><span>Starting budget</span><strong>50,000 points</strong></div>
-            <div className="admin-rule-summary-item"><span>Owner fee</span><strong>{values.ownerPlays ? '5,000 points' : 'No fee'}</strong></div>
+            <div className="admin-rule-summary-item"><span>Starting budget</span><strong>{AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points</strong></div>
+            <div className="admin-rule-summary-item"><span>Owner fee</span><strong>{values.ownerPlays ? `${AUCTION_OWNER_FEE_POINTS.toLocaleString()} points` : 'No fee'}</strong></div>
             <div className="admin-rule-summary-item"><span>Initial roster</span><strong>{values.ownerPlays ? '2' : '1'} of 10 slots</strong></div>
           </div>
           <p className="admin-team-rules-note">
@@ -351,7 +352,7 @@ export default function TeamForm() {
                     <td><span className="admin-table-person">{team.photoUrl && <img src={resolvePhotoUrl(team.photoUrl)} alt="" />}{team.teamName}</span></td>
                     <td>{team.ownerName}</td>
                     <td>{team.iconPlayerName}</td>
-                    <td>{team.ownerPlays ? 'Yes (5,000 pts)' : 'No'}</td>
+                    <td>{team.ownerPlays ? `Yes (${AUCTION_OWNER_FEE_POINTS.toLocaleString()} pts)` : 'No'}</td>
                     <td>{team.rosterCount} / 10</td>
                     <td>{team.remainingPoints?.toLocaleString() ?? '—'} pts</td>
                     <td>

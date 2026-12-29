@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
+import { AUCTION_BID_INCREMENT_POINTS } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './LiveAuction.css'
@@ -127,7 +128,7 @@ export default function LiveAuction() {
               <b>{leadingTeam?.teamName || (isActive ? 'No bids yet' : '—')}</b>
             </div>
             {leadingTeam && <small className="live-auction-leading-purse">{formatPoints(leadingTeam.remainingPoints)} remaining</small>}
-            {auction.status === 'running' && <small>Next bid increases by 100 points.</small>}
+            {auction.status === 'running' && <small>Next bid increases by {AUCTION_BID_INCREMENT_POINTS.toLocaleString()} points.</small>}
             {auction.status === 'paused' && <small>The auction is paused; bidding will resume when the admin restarts it.</small>}
           </div>
         </section>
