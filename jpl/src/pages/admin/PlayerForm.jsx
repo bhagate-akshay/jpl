@@ -12,7 +12,7 @@ const initialValues = {
   contact: '',
   playerType: '',
   tshirtSize: '',
-  photoPath: '',
+  photoPath: 'abc.jpg',
 }
 
 const tshirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL']
@@ -226,8 +226,8 @@ export default function PlayerForm() {
           </div>
           <div className="admin-form-field">
             <label htmlFor="player-photo-path">Photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <input id="player-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="player-name.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'player-photo-help player-photo-error' : 'player-photo-help'} required />
-            <p id="player-photo-help" className="admin-form-help">Place the image in public/assets/players/. JPG, PNG, WebP, or AVIF.</p>
+            <input id="player-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="abc.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'player-photo-help player-photo-error' : 'player-photo-help'} required />
+            <p id="player-photo-help" className="admin-form-help">abc.jpg is used by default. To use another image, rename it in public/assets/players/ and enter the new filename here.</p>
             {fieldErrors.photoPath && <p id="player-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
             {photo.value && !photoPreviewError && (
               <div className="admin-photo-preview">
