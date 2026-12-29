@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  CircleDollarSign,
+  Check,
   ExternalLink,
   Flag,
   Gavel,
+  Info,
   Pause,
   Play,
   RotateCcw,
   Search,
+  Shield,
   SkipForward,
   UsersRound,
 } from 'lucide-react'
@@ -159,13 +161,13 @@ export default function AuctionControl() {
   const isLoading = overview === null && !loadError
 
   return (
-    <AdminShell>
+    <AdminShell auctionStatus={overview ? auction.status : null}>
       <main className="auction-control-page">
         <div className="auction-control-heading">
           <div>
             <p className="admin-eyebrow">AUCTION MANAGEMENT</p>
             <h1>Auction control</h1>
-            <p>Run the live auction, manage bids, and track every team’s roster and budget.</p>
+            <p>Run live bidding and track every team’s roster and budget.</p>
           </div>
           <div className="auction-heading-actions">
             <button
@@ -194,7 +196,7 @@ export default function AuctionControl() {
             <div><span>Players remaining</span><strong>{overview ? remainingCount : '—'}</strong></div>
           </article>
           <article className="auction-control-stat">
-            <span className="auction-control-stat-icon is-sold"><CircleDollarSign size={18} aria-hidden="true" /></span>
+            <span className="auction-control-stat-icon is-sold"><Check size={18} aria-hidden="true" /></span>
             <div><span>Players sold</span><strong>{overview ? soldCount : '—'}</strong></div>
           </article>
           <article className="auction-control-stat">
@@ -202,7 +204,7 @@ export default function AuctionControl() {
             <div><span>Players unsold</span><strong>{overview ? unsoldCount : '—'}</strong></div>
           </article>
           <article className="auction-control-stat">
-            <span className="auction-control-stat-icon is-teams"><Gavel size={18} aria-hidden="true" /></span>
+            <span className="auction-control-stat-icon is-teams"><Shield size={18} aria-hidden="true" /></span>
             <div><span>Teams</span><strong>{overview ? teams.length : '—'}</strong></div>
           </article>
         </section>
@@ -275,8 +277,8 @@ export default function AuctionControl() {
             {currentPlayer ? (
               <div className="auction-current-player">
                 {currentPlayer.photoUrl
-                  ? <img src={resolvePhotoUrl(currentPlayer.photoUrl)} alt="" />
-                  : <span className="auction-player-placeholder">{currentPlayer.name?.slice(0, 1).toUpperCase()}</span>}
+                  ? <img className="auction-current-player-icon" src={resolvePhotoUrl(currentPlayer.photoUrl)} alt={`${currentPlayer.name} profile`} />
+                  : <span className="auction-current-player-icon" aria-hidden="true"><Gavel size={22} strokeWidth={1.8} /></span>}
                 <div>
                   <h3>{currentPlayer.name}</h3>
                   <div className="auction-current-player-meta">
@@ -285,7 +287,6 @@ export default function AuctionControl() {
                     </span>
                     <span className="auction-player-age">Age {currentPlayer.age ?? '—'}</span>
                   </div>
-                  <span className="auction-player-base">Opening bid {formatPoints(currentPlayer.basePoints ?? 500)}</span>
                 </div>
               </div>
             ) : (
@@ -311,13 +312,22 @@ export default function AuctionControl() {
                 <strong>{currentTeam?.teamName || (isActive ? 'No bids yet' : '—')}</strong>
               </div>
             </div>
+            {currentPlayer && (
+              <p className="auction-opening-bid">
+                <Info size={12} aria-hidden="true" />
+                Opening bid: {formatPoints(currentPlayer.basePoints ?? 500)}
+              </p>
+            )}
           </div>
 
           <section className="auction-team-picker" aria-label="Select team to bid">
             <div className="auction-team-picker-heading">
               <div>
                 <p className="admin-eyebrow">SELECT TEAM TO BID</p>
-                <h2>{isRunning ? `${eligibleTeams.length} eligible teams` : 'Teams & budgets'}</h2>
+                <div className="auction-team-picker-title">
+                  <h2>Select bidding team</h2>
+                  {isRunning && <span>{eligibleTeams.length} eligible</span>}
+                </div>
               </div>
               <label className="auction-team-search">
                 <Search size={15} aria-hidden="true" />
@@ -348,13 +358,14 @@ export default function AuctionControl() {
                     >
                       <span className="auction-team-option-number">{String(index + 1).padStart(2, '0')}</span>
                       {team.photoUrl
-                        ? <img className="auction-team-option-logo" src={resolvePhotoUrl(team.photoUrl)} alt="" />
-                        : <span className="auction-team-option-logo is-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
+                        ? <img className="auction-team-option-photo" src={resolvePhotoUrl(team.photoUrl)} alt="" />
+                        : <span className="auction-team-option-photo is-placeholder" aria-hidden="true">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
                       <span className="auction-team-option-copy">
                         <strong>{team.teamName}</strong>
-                        <small>{rosterCount}/{maxRosterSize} players</small>
+                        <small className="auction-team-option-budget">{formatPoints(team.remainingPoints)}</small>
                       </span>
-                      <span className="auction-team-option-budget">{formatPoints(team.remainingPoints)}</span>
+                      <small className="auction-team-option-roster">{rosterCount}/{maxRosterSize} players</small>
+                      <span className="auction-team-option-radio" aria-hidden="true" />
                     </button>
                   )
                 })}
@@ -362,6 +373,12 @@ export default function AuctionControl() {
             ) : (
               <p className="auction-team-picker-empty">
                 {teamSearchTerm.trim() ? 'No teams match your search.' : 'Add a team before starting the auction.'}
+              </p>
+            )}
+            {isRunning && !selectedTeam && (
+              <p className="auction-team-picker-hint">
+                <Info size={12} aria-hidden="true" />
+                Select a team to enable the next bid.
               </p>
             )}
           </section>
@@ -442,14 +459,26 @@ export default function AuctionControl() {
               <span className="auction-count-badge">{overview ? upcomingPlayers.length : '—'}</span>
             </div>
             {upcomingPlayers.length > 0 ? (
-              <ol className="auction-upcoming-list">
-                {upcomingPlayers.slice(0, 8).map((player) => (
-                  <li key={player.id}>
-                    <span className="auction-upcoming-number">{player.name?.slice(0, 1).toUpperCase()}</span>
-                    <div><strong>{player.name}</strong><small>{player.playerType || 'Player'} · Base {formatPoints(player.basePoints ?? 500)}</small></div>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <ol className="auction-upcoming-list">
+                  {upcomingPlayers.slice(0, 3).map((player, index) => (
+                    <li key={player.id}>
+                      <span className="auction-upcoming-number">{String(index + 1).padStart(2, '0')}</span>
+                      <div>
+                        <strong>{player.name}</strong>
+                        <small>{player.playerType || 'Player'}</small>
+                      </div>
+                      <span className="auction-upcoming-bid">
+                        <strong>{formatPoints(player.basePoints ?? 500)}</strong>
+                        <small>Base bid</small>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="auction-panel-footer">
+                  Showing {Math.min(3, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
+                </p>
+              </>
             ) : (
               <p className="auction-panel-empty">{loadError && !overview
                 ? 'Player queue is unavailable.'
@@ -468,29 +497,42 @@ export default function AuctionControl() {
               <span className="auction-count-badge">{overview ? teams.length : '—'}</span>
             </div>
             {teams.length > 0 ? (
-              <div className="auction-team-list">
-                {teams.map((team) => {
-                  const rosterNames = getRosterNames(team, playersById)
-                  const minRosterSize = Number(team.minRosterSize ?? 8)
-                  const maxRosterSize = Number(team.maxRosterSize ?? 10)
-                  return (
-                    <article className="auction-team-row" key={team.id}>
-                      <div className="auction-team-row-heading">
-                        <strong>{team.teamName}</strong>
-                        <span>{formatPoints(team.remainingPoints)} remaining</span>
-                      </div>
-                      <div className="auction-team-roster-meta">
-                        <span>{team.rosterCount ?? rosterNames.length}/{maxRosterSize} players</span>
-                        <span className={Number(team.rosterCount) >= minRosterSize ? 'is-roster-ready' : ''}>
-                          {Math.max(0, minRosterSize - Number(team.rosterCount || 0)) === 0
-                            ? 'Minimum met'
-                            : `${Math.max(0, minRosterSize - Number(team.rosterCount || 0))} to minimum`}
-                        </span>
-                      </div>
-                      <p>{rosterNames.length > 0 ? rosterNames.join(', ') : 'No roster players yet'}</p>
-                    </article>
-                  )
-                })}
+              <div className="auction-team-table-wrap">
+                <table className="auction-team-table">
+                  <thead>
+                    <tr><th scope="col">Team</th><th scope="col">Roster</th><th scope="col">Budget remaining</th></tr>
+                  </thead>
+                  <tbody>
+                    {teams.map((team, index) => {
+                      const rosterNames = getRosterNames(team, playersById)
+                      const maxRosterSize = Number(team.maxRosterSize ?? 10)
+                      const rosterCount = Number(team.rosterCount ?? rosterNames.length)
+                      return (
+                        <tr key={team.id}>
+                          <td>
+                            <span className="auction-team-table-name">
+                              <span>{String(index + 1).padStart(2, '0')}</span>
+                              <strong>{team.teamName}</strong>
+                            </span>
+                          </td>
+                          <td>
+                            <span className="auction-team-table-roster">
+                              <span>{rosterCount}/{maxRosterSize}</span>
+                              <span
+                                className="auction-team-table-track"
+                                role="img"
+                                aria-label={`${rosterCount} of ${maxRosterSize} roster places filled`}
+                              >
+                                <span style={{ width: `${Math.min(100, (rosterCount / maxRosterSize) * 100)}%` }} />
+                              </span>
+                            </span>
+                          </td>
+                          <td><strong className="auction-team-table-budget">{formatPoints(team.remainingPoints)}</strong></td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
             ) : (
               <p className="auction-panel-empty">{loadError && !overview

@@ -2,6 +2,7 @@ import {
   BarChart3,
   Gavel,
   LayoutDashboard,
+  LogOut,
   Shield,
   UsersRound,
 } from 'lucide-react'
@@ -18,13 +19,15 @@ const comingSoon = [
   { label: 'Reports', Icon: BarChart3 },
 ]
 
-export default function Sidebar() {
+export default function Sidebar({ userLabel, userEmail, onSignOut, isSigningOut }) {
+  const initials = userLabel.slice(0, 1).toUpperCase()
+
   return (
     <aside className="admin-sidebar">
       <Link className="admin-sidebar-brand" to="/admin/dashboard">
-        <span className="admin-sidebar-mark" aria-hidden="true">C</span>
+        <span className="admin-sidebar-mark" aria-hidden="true"><Gavel size={17} strokeWidth={2} /></span>
         <span className="admin-sidebar-brand-copy">
-          <strong>CRICKET AUCTION</strong>
+          <strong>Cricket Auction</strong>
           <small>ADMIN CONSOLE</small>
         </span>
       </Link>
@@ -56,9 +59,21 @@ export default function Sidebar() {
       </div>
 
       <div className="admin-sidebar-footer">
-        <div className="admin-sidebar-season-mark" aria-hidden="true">CA</div>
-        <strong>Auction workspace</strong>
-        <p>Manage your players and teams in one place.</p>
+        <span className="admin-sidebar-user-avatar" aria-hidden="true">{initials}</span>
+        <span className="admin-sidebar-user-copy">
+          <strong>{userLabel}</strong>
+          <small>{userEmail}</small>
+        </span>
+        <button
+          className="admin-sidebar-signout"
+          type="button"
+          onClick={onSignOut}
+          disabled={isSigningOut}
+          aria-label={isSigningOut ? 'Signing out' : 'Sign out'}
+          title={isSigningOut ? 'Signing out...' : 'Sign out'}
+        >
+          <LogOut size={15} strokeWidth={1.8} aria-hidden="true" />
+        </button>
       </div>
     </aside>
   )
