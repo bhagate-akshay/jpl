@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 import AdminFormLayout from '../../components/AdminFormLayout'
+import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addTeam, getAvailableIconPlayers, getTeams } from '../../services/teamService'
 import { normalizePhotoPath, validateTeamForm } from '../../utils/importValidation'
 
@@ -15,6 +17,8 @@ const initialValues = {
 export default function TeamForm() {
   const [values, setValues] = useState(initialValues)
   const [teams, setTeams] = useState([])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [iconPlayers, setIconPlayers] = useState([])
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState('')
@@ -23,6 +27,22 @@ export default function TeamForm() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [photoPreviewError, setPhotoPreviewError] = useState(false)
+
+  const filteredTeams = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase()
+    if (!query) return teams
+
+    return teams.filter((team) =>
+      [team.teamName, team.ownerName, team.iconPlayerName]
+        .some((value) => String(value || '').toLowerCase().includes(query)),
+    )
+  }, [searchTerm, teams])
+  const pageCount = Math.max(1, Math.ceil(filteredTeams.length / TABLE_PAGE_SIZE))
+  const visiblePage = Math.min(currentPage, pageCount)
+  const visibleTeams = filteredTeams.slice(
+    (visiblePage - 1) * TABLE_PAGE_SIZE,
+    visiblePage * TABLE_PAGE_SIZE,
+  )
 
   const refreshData = async () => {
     const [teamResult, playerResult] = await Promise.all([getTeams(), getAvailableIconPlayers()])
@@ -180,12 +200,31 @@ export default function TeamForm() {
       <section className="admin-data-card admin-list-card" aria-labelledby="existing-teams-heading">
         <div className="admin-list-heading">
           <h2 id="existing-teams-heading">Existing teams</h2>
-          <span className="admin-list-count">{isLoading ? '...' : teams.length}</span>
+          <div className="admin-list-tools">
+            {!isLoading && teams.length > 0 && (
+              <label className="admin-list-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value)
+                    setCurrentPage(1)
+                  }}
+                  placeholder="Search teams"
+                  aria-label="Search teams"
+                />
+              </label>
+            )}
+            <span className="admin-list-count">{isLoading ? '...' : teams.length}</span>
+          </div>
         </div>
         {loadError ? <p className="admin-table-state admin-table-empty" role="alert">{loadError}</p> : isLoading ? (
           <p className="admin-table-state admin-table-empty">Loading teams...</p>
         ) : teams.length === 0 ? (
           <p className="admin-table-state admin-table-empty">No teams have been added yet.</p>
+        ) : filteredTeams.length === 0 ? (
+          <p className="admin-table-state admin-table-empty">No teams match “{searchTerm}”.</p>
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-data-table">
@@ -193,7 +232,7 @@ export default function TeamForm() {
                 <tr><th>Team</th><th>Owner</th><th>Icon player</th><th>Owner playing</th><th>Roster</th><th>Points remaining</th></tr>
               </thead>
               <tbody>
-                {teams.map((team) => (
+                {visibleTeams.map((team) => (
                   <tr key={team.id}>
                     <td><span className="admin-table-person">{team.photoUrl && <img src={team.photoUrl} alt="" />}{team.teamName}</span></td>
                     <td>{team.ownerName}</td>
@@ -206,6 +245,14 @@ export default function TeamForm() {
               </tbody>
             </table>
           </div>
+        )}
+        {!isLoading && !loadError && filteredTeams.length > 0 && (
+          <TablePagination
+            currentPage={visiblePage}
+            itemLabel="teams"
+            onPageChange={setCurrentPage}
+            totalItems={filteredTeams.length}
+          />
         )}
       </section>
     </AdminFormLayout>

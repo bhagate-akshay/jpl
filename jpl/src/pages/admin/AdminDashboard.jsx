@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, CircleDollarSign, Plus, Search, Shield, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AdminShell from '../../components/AdminShell'
+import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { getPublicPlayers } from '../../services/playerService'
 import { getTeams } from '../../services/teamService'
 import './AdminDashboard.css'
@@ -22,6 +23,7 @@ export default function AdminDashboard() {
   const [players, setPlayers] = useState([])
   const [teams, setTeams] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
 
@@ -56,6 +58,12 @@ export default function AdminDashboard() {
     )
   }, [players, searchTerm])
 
+  const pageCount = Math.max(1, Math.ceil(filteredPlayers.length / TABLE_PAGE_SIZE))
+  const visiblePage = Math.min(currentPage, pageCount)
+  const visiblePlayers = filteredPlayers.slice(
+    (visiblePage - 1) * TABLE_PAGE_SIZE,
+    visiblePage * TABLE_PAGE_SIZE,
+  )
   const availablePlayers = players.filter((player) => player.status === 'available').length
 
   return (
@@ -116,7 +124,10 @@ export default function AdminDashboard() {
                   <input
                     type="search"
                     value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onChange={(event) => {
+                      setSearchTerm(event.target.value)
+                      setCurrentPage(1)
+                    }}
                     placeholder="Search players"
                     aria-label="Search players"
                   />
@@ -156,7 +167,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPlayers.map((player) => (
+                  {visiblePlayers.map((player) => (
                     <tr key={player.id}>
                       <td>
                         <span className="admin-dashboard-player">
@@ -181,10 +192,13 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {!isLoading && !loadError && players.length > 0 && (
-            <footer className="admin-dashboard-panel-footer">
-              Showing {filteredPlayers.length} of {players.length} players
-            </footer>
+          {!isLoading && !loadError && filteredPlayers.length > 0 && (
+            <TablePagination
+              currentPage={visiblePage}
+              itemLabel="players"
+              onPageChange={setCurrentPage}
+              totalItems={filteredPlayers.length}
+            />
           )}
         </section>
       </main>

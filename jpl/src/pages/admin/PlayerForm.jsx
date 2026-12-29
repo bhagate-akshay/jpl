@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 import AdminFormLayout from '../../components/AdminFormLayout'
+import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
@@ -18,6 +20,8 @@ const tshirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL']
 export default function PlayerForm() {
   const [values, setValues] = useState(initialValues)
   const [players, setPlayers] = useState([])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [editingPlayerId, setEditingPlayerId] = useState(null)
   const [deletingPlayerId, setDeletingPlayerId] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -27,6 +31,22 @@ export default function PlayerForm() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [photoPreviewError, setPhotoPreviewError] = useState(false)
+
+  const filteredPlayers = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase()
+    if (!query) return players
+
+    return players.filter((player) =>
+      [player.name, player.age, player.contact, player.playerType, player.tshirtSize, player.status]
+        .some((value) => String(value || '').toLowerCase().includes(query)),
+    )
+  }, [players, searchTerm])
+  const pageCount = Math.max(1, Math.ceil(filteredPlayers.length / TABLE_PAGE_SIZE))
+  const visiblePage = Math.min(currentPage, pageCount)
+  const visiblePlayers = filteredPlayers.slice(
+    (visiblePage - 1) * TABLE_PAGE_SIZE,
+    visiblePage * TABLE_PAGE_SIZE,
+  )
 
   useEffect(() => {
     let isMounted = true
@@ -244,12 +264,31 @@ export default function PlayerForm() {
       <section className="admin-data-card admin-list-card" aria-labelledby="existing-players-heading">
         <div className="admin-list-heading">
           <h2 id="existing-players-heading">Existing players</h2>
-          <span className="admin-list-count">{isLoading ? '...' : players.length}</span>
+          <div className="admin-list-tools">
+            {!isLoading && players.length > 0 && (
+              <label className="admin-list-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value)
+                    setCurrentPage(1)
+                  }}
+                  placeholder="Search players"
+                  aria-label="Search players"
+                />
+              </label>
+            )}
+            <span className="admin-list-count">{isLoading ? '...' : players.length}</span>
+          </div>
         </div>
         {loadError ? <p className="admin-table-state admin-table-empty" role="alert">{loadError}</p> : isLoading ? (
           <p className="admin-table-state admin-table-empty">Loading players...</p>
         ) : players.length === 0 ? (
           <p className="admin-table-state admin-table-empty">No players have been added yet.</p>
+        ) : filteredPlayers.length === 0 ? (
+          <p className="admin-table-state admin-table-empty">No players match “{searchTerm}”.</p>
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-data-table">
@@ -257,7 +296,7 @@ export default function PlayerForm() {
                 <tr><th>Player</th><th>Age</th><th>Contact (admin only)</th><th>Type</th><th>T-shirt</th><th>Opening bid</th><th>Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
-                {players.map((player) => (
+                {visiblePlayers.map((player) => (
                   <tr key={player.id}>
                     <td><span className="admin-table-person">{player.photoUrl && <img src={player.photoUrl} alt="" />}{player.name}</span></td>
                     <td>{player.age}</td>
@@ -297,6 +336,14 @@ export default function PlayerForm() {
               </tbody>
             </table>
           </div>
+        )}
+        {!isLoading && !loadError && filteredPlayers.length > 0 && (
+          <TablePagination
+            currentPage={visiblePage}
+            itemLabel="players"
+            onPageChange={setCurrentPage}
+            totalItems={filteredPlayers.length}
+          />
         )}
       </section>
     </AdminFormLayout>
