@@ -980,7 +980,27 @@
   background: #fff8ed;
 }
 
+.live-auction-panel-actions > a {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid #eadac5;
+  border-radius: 7px;
+  background: #fff;
+  color: #98501f;
+  font-size: 10.8px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.live-auction-panel-actions > a:hover {
+  background: #fff8ed;
+}
+
 .live-auction-panel-actions > button:focus-visible,
+.live-auction-panel-actions > a:focus-visible,
 .live-auction-team-name:focus-visible {
   outline: 3px solid rgba(212, 138, 67, 0.3);
   outline-offset: 2px;
@@ -1172,7 +1192,81 @@
   text-align: right;
 }
 
+.live-players-profile {
+  min-height: 92px;
+}
+
+.live-players-search {
+  display: flex;
+  min-width: min(260px, 45vw);
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid #eadcc9;
+  border-radius: 9px;
+  background: #fff;
+  color: #81715d;
+}
+
+.live-players-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #493626;
+  font: inherit;
+  font-size: 12px;
+}
+
+.live-player-status {
+  text-transform: capitalize;
+}
+
+.live-players-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #eee3d5;
+  color: #81715d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.live-players-pagination button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #eadac5;
+  border-radius: 7px;
+  background: #fff;
+  color: #98501f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.live-players-pagination button:hover:not(:disabled) {
+  background: #fff8ed;
+}
+
+.live-players-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 @media (max-width: 640px) {
+  .live-team-roster-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .live-players-search {
+    min-width: 0;
+  }
+
   .live-team-profile {
     align-items: flex-start;
   }

@@ -18,7 +18,6 @@ const formatPoints = (points) => `${Number(points || 0).toLocaleString()} pts`
 export default function LiveAuction() {
   const [overview, setOverview] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
-  const [showAllPlayers, setShowAllPlayers] = useState(false)
   const [showAllTeams, setShowAllTeams] = useState(false)
 
   useEffect(() => subscribeAuctionOverview(
@@ -45,16 +44,17 @@ export default function LiveAuction() {
     : null
   const leadingTeam = teamsById.get(auction.currentTeamId)
   const isActive = auction.status === 'running' || auction.status === 'paused'
-  const upcomingPlayers = (auction.remainingPlayerIds || [])
+  const queuedPlayers = (auction.remainingPlayerIds || [])
     .map((playerId) => playersById.get(playerId))
     .filter((player) => player?.status === 'available')
+  const upcomingPlayers = isActive
+    ? queuedPlayers
+    : players.filter((player) => player.status === 'available')
   const soldCount = players.filter((player) => player.status === 'sold').length
   const unsoldCount = players.filter((player) => player.status === 'unsold').length
   const remainingCount = isActive
     ? upcomingPlayers.length + (currentPlayer ? 1 : 0)
-    : auction.status === 'idle'
-      ? players.filter((player) => player.status === 'available').length
-      : 0
+    : upcomingPlayers.length
   const isLoading = overview === null && !errorMessage
   const boardStatus = !overview && errorMessage ? 'unavailable' : auction.status
 
@@ -162,11 +162,7 @@ export default function LiveAuction() {
               <div><p className="live-auction-eyebrow">PLAYER QUEUE</p><h2 id="live-upcoming-heading">Upcoming players</h2></div>
               <div className="live-auction-panel-actions">
                 <span>{overview ? upcomingPlayers.length : '—'}</span>
-                {upcomingPlayers.length > 2 && (
-                  <button type="button" onClick={() => setShowAllPlayers((value) => !value)}>
-                    {showAllPlayers ? 'Show fewer' : 'Show all players'}
-                  </button>
-                )}
+                <Link to="/auction/live/players">Show all players</Link>
               </div>
             </div>
             {upcomingPlayers.length > 0 ? (
@@ -177,7 +173,7 @@ export default function LiveAuction() {
                       <tr><th scope="col">Player</th><th scope="col">Base points</th></tr>
                     </thead>
                     <tbody>
-                      {upcomingPlayers.slice(0, showAllPlayers ? upcomingPlayers.length : 2).map((player) => (
+                      {upcomingPlayers.slice(0, 2).map((player) => (
                         <tr key={player.id}>
                           <td>
                             <div className="live-auction-upcoming-person">
@@ -192,15 +188,13 @@ export default function LiveAuction() {
                   </table>
                 </div>
                 <p className="live-auction-panel-footer">
-                  Showing {Math.min(showAllPlayers ? upcomingPlayers.length : 2, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
+                  Showing {Math.min(2, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
                 </p>
               </>
             ) : (
               <p className="live-auction-empty">{errorMessage && !overview
                 ? 'Player queue is unavailable.'
-                : auction.status === 'idle'
-                  ? 'The queue will appear when the auction starts.'
-                  : 'No upcoming players.'}</p>
+                : 'No upcoming players.'}</p>
             )}
           </section>
 
