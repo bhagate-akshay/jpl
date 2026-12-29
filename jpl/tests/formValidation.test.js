@@ -8,6 +8,7 @@ import {
   validateTeamForm,
 } from '../src/utils/importValidation.js'
 import { isPlayerDeletable } from '../src/utils/playerRules.js'
+import { isTeamDeletable } from '../src/utils/teamRules.js'
 
 test('normalized names produce stable, slash-safe Firestore document IDs', () => {
   const normalizedName = normalizeName('Kolhapur/Kings')
@@ -20,8 +21,30 @@ test('normalized names produce stable, slash-safe Firestore document IDs', () =>
 test('player deletion is restricted to unassigned available players', () => {
   assert.equal(isPlayerDeletable({ status: 'available' }), true)
   assert.equal(isPlayerDeletable({ status: 'icon', isIconPlayer: true }), false)
+  assert.equal(isPlayerDeletable({ status: 'owner', isTeamOwner: true, ownerTeamId: 'team-1' }), false)
   assert.equal(isPlayerDeletable({ status: 'available', teamId: 'team-1' }), false)
   assert.equal(isPlayerDeletable({ status: 'sold', soldFor: 1000 }), false)
+})
+
+test('team deletion is restricted to teams without auction roster or spending', () => {
+  const initialTeam = {
+    iconPlayerId: 'player-1',
+    rosterPlayerIds: ['player-1'],
+    rosterCount: 2,
+    spentPoints: 0,
+  }
+
+  assert.equal(isTeamDeletable(initialTeam), true)
+  assert.equal(isTeamDeletable({ ...initialTeam, rosterPlayerIds: ['player-1', 'player-2'] }), false)
+  assert.equal(isTeamDeletable({ ...initialTeam, spentPoints: 1000 }), false)
+  assert.equal(isTeamDeletable({ ...initialTeam, rosterCount: 3 }), false)
+  assert.equal(isTeamDeletable({
+    ...initialTeam,
+    ownerPlayerId: 'player-2',
+    ownerPlays: true,
+    rosterPlayerIds: ['player-1', 'player-2'],
+    rosterCount: 2,
+  }), true)
 })
 
 const validPlayer = {
@@ -76,10 +99,15 @@ test('team form resolves an available icon player and preserves owner participat
     name: 'Aarav Jain',
     status: 'available',
     isIconPlayer: false,
+  }, {
+    id: 'player-2',
+    name: 'Mehul Jain',
+    status: 'available',
+    isIconPlayer: false,
   }]
   const result = validateTeamForm({
     teamName: 'Kolhapur Kings',
-    ownerName: 'Mehul',
+    ownerPlayerId: 'player-2',
     ownerEmail: 'mehul@example.com',
     ownerPlays: true,
     iconPlayerId: 'player-1',
@@ -89,6 +117,8 @@ test('team form resolves an available icon player and preserves owner participat
   assert.deepEqual(result.errors, {})
   assert.equal(result.value.ownerPlays, true)
   assert.equal(result.value.iconPlayerId, 'player-1')
+  assert.equal(result.value.ownerPlayerId, 'player-2')
+  assert.equal(result.value.ownerName, 'Mehul Jain')
   assert.equal(result.value.iconPlayerName, 'Aarav Jain')
 })
 
@@ -105,4 +135,19 @@ test('team form rejects invalid owner email and unavailable icon players', () =>
   assert.equal(result.value, null)
   assert.ok(result.errors.ownerEmail)
   assert.ok(result.errors.iconPlayerId)
+})
+
+test('team owner and icon player must be different players', () => {
+  const player = { id: 'player-1', name: 'Aarav Jain', status: 'available' }
+  const result = validateTeamForm({
+    teamName: 'Kolhapur Kings',
+    ownerPlayerId: player.id,
+    ownerEmail: '',
+    ownerPlays: false,
+    iconPlayerId: player.id,
+    photoPath: 'kings.jpg',
+  }, [player])
+
+  assert.equal(result.value, null)
+  assert.match(result.errors.iconPlayerId, /different players/)
 })

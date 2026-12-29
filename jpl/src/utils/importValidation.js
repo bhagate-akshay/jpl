@@ -80,17 +80,20 @@ export function validatePlayerForm(values) {
 export function validateTeamForm(values, availablePlayers) {
   const errors = {}
   const teamName = values.teamName.trim()
-  const ownerName = values.ownerName.trim()
   const ownerEmail = values.ownerEmail.trim()
+  const ownerPlayer = availablePlayers.find((player) => player.id === values.ownerPlayerId)
   const iconPlayer = availablePlayers.find((player) => player.id === values.iconPlayerId)
   const photo = normalizePhotoPath(values.photoPath, 'teams')
 
   if (!teamName) errors.teamName = 'Team name is required.'
   else if (teamName.length > 100) errors.teamName = 'Team name must be 100 characters or fewer.'
 
-  if (!ownerName) errors.ownerName = 'Owner name is required.'
+  if (!ownerPlayer) errors.ownerPlayerId = 'Choose an available player as the team owner.'
   if (ownerEmail && !isValidEmail(ownerEmail)) errors.ownerEmail = 'Enter a valid email address.'
   if (!iconPlayer) errors.iconPlayerId = 'Choose an available icon player.'
+  else if (ownerPlayer && ownerPlayer.id === iconPlayer.id) {
+    errors.iconPlayerId = 'The owner and icon player must be different players.'
+  }
   if (photo.error) errors.photoPath = photo.error
 
   if (Object.keys(errors).length > 0) return { errors, value: null }
@@ -100,7 +103,8 @@ export function validateTeamForm(values, availablePlayers) {
     value: {
       teamName,
       normalizedName: normalizeName(teamName),
-      ownerName,
+      ownerPlayerId: ownerPlayer.id,
+      ownerName: ownerPlayer.name,
       ownerEmail,
       ownerPlays: values.ownerPlays,
       iconPlayerId: iconPlayer.id,

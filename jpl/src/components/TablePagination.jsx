@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import './TablePagination.css'
 
-export const TABLE_PAGE_SIZE = 15
+export const TABLE_PAGE_SIZE = 10
 
 export default function TablePagination({ currentPage, itemLabel, onPageChange, totalItems }) {
   const pageCount = Math.ceil(totalItems / TABLE_PAGE_SIZE)

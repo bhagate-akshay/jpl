@@ -91,6 +91,8 @@ export async function addPlayer(player) {
         status: 'available',
         isIconPlayer: false,
         iconTeamId: null,
+        isTeamOwner: false,
+        ownerTeamId: null,
         teamId: null,
         soldFor: null,
         createdAt: serverTimestamp(),
@@ -123,13 +125,22 @@ export async function updatePlayer(playerId, player) {
       }
 
       const currentPlayer = playerSnapshot.data()
-      const teamReference = currentPlayer.iconTeamId
+      const iconTeamReference = currentPlayer.iconTeamId
         ? doc(db, 'teams', currentPlayer.iconTeamId)
         : null
+      const ownerTeamReference = currentPlayer.ownerTeamId
+        ? doc(db, 'teams', currentPlayer.ownerTeamId)
+        : null
 
-      await transaction.get(privatePlayerReference)
-      const teamSnapshot = teamReference ? await transaction.get(teamReference) : null
-      if (teamSnapshot && !teamSnapshot.exists()) {
+      const [, iconTeamSnapshot, ownerTeamSnapshot] = await Promise.all([
+        transaction.get(privatePlayerReference),
+        iconTeamReference ? transaction.get(iconTeamReference) : Promise.resolve(null),
+        ownerTeamReference ? transaction.get(ownerTeamReference) : Promise.resolve(null),
+      ])
+      if (
+        (iconTeamSnapshot && !iconTeamSnapshot.exists()) ||
+        (ownerTeamSnapshot && !ownerTeamSnapshot.exists())
+      ) {
         throw new Error('The player’s assigned team could not be found. Update was cancelled.')
       }
 
@@ -150,9 +161,16 @@ export async function updatePlayer(playerId, player) {
         { merge: true },
       )
 
-      if (teamReference) {
-        transaction.update(teamReference, {
+      if (iconTeamReference) {
+        transaction.update(iconTeamReference, {
           iconPlayerName: player.name,
+          updatedAt: serverTimestamp(),
+        })
+      }
+      if (ownerTeamReference) {
+        transaction.update(ownerTeamReference, {
+          ownerName: player.name,
+          ownerPlayerName: player.name,
           updatedAt: serverTimestamp(),
         })
       }

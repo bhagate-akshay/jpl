@@ -15,6 +15,7 @@ const playerTypeLabels = {
 
 function getStatusLabel(player) {
   if (player.status === 'icon' || player.isIconPlayer) return 'Icon player'
+  if (player.status === 'owner' || player.isTeamOwner) return 'Team owner'
   if (player.status === 'available') return 'Available'
   return player.status || 'Registered'
 }

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
-import { addTeam, getAvailableIconPlayers, getTeams } from '../../services/teamService'
+import { addTeam, deleteTeam, getAvailableTeamPlayers, getTeams, updateTeam } from '../../services/teamService'
 import { normalizePhotoPath, validateTeamForm } from '../../utils/importValidation'
+import { isTeamDeletable } from '../../utils/teamRules'
 
 const initialValues = {
   teamName: '',
-  ownerName: '',
+  ownerPlayerId: '',
   ownerEmail: '',
   ownerPlays: false,
   iconPlayerId: '',
@@ -19,7 +20,9 @@ export default function TeamForm() {
   const [teams, setTeams] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
-  const [iconPlayers, setIconPlayers] = useState([])
+  const [availablePlayers, setAvailablePlayers] = useState([])
+  const [editingTeamId, setEditingTeamId] = useState(null)
+  const [deletingTeamId, setDeletingTeamId] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -27,7 +30,32 @@ export default function TeamForm() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [photoPreviewError, setPhotoPreviewError] = useState(false)
+  const isEditing = Boolean(editingTeamId)
+  const editedTeam = teams.find((team) => team.id === editingTeamId)
 
+  const formPlayers = useMemo(() => {
+    if (!editingTeamId) return availablePlayers
+    if (!editedTeam) return availablePlayers
+
+    const assignedPlayers = [
+      { id: editedTeam.ownerPlayerId, name: editedTeam.ownerName },
+      { id: editedTeam.iconPlayerId, name: editedTeam.iconPlayerName },
+    ].filter((player) =>
+      player.id &&
+      !availablePlayers.some((availablePlayer) => availablePlayer.id === player.id),
+    )
+
+    return [...availablePlayers, ...assignedPlayers]
+      .sort((left, right) => (left.name || '').localeCompare(right.name || ''))
+  }, [availablePlayers, editedTeam, editingTeamId])
+  const ownerPlayerOptions = formPlayers.filter((player) =>
+    player.id !== values.iconPlayerId &&
+    player.id !== editedTeam?.iconPlayerId,
+  )
+  const iconPlayerOptions = formPlayers.filter((player) =>
+    player.id !== values.ownerPlayerId &&
+    player.id !== editedTeam?.ownerPlayerId,
+  )
   const filteredTeams = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
     if (!query) return teams
@@ -45,23 +73,26 @@ export default function TeamForm() {
   )
 
   const refreshData = async () => {
-    const [teamResult, playerResult] = await Promise.all([getTeams(), getAvailableIconPlayers()])
+    const [teamResult, playerResult] = await Promise.all([
+      getTeams({ includePrivate: true }),
+      getAvailableTeamPlayers(),
+    ])
     setTeams(teamResult)
-    setIconPlayers(playerResult)
+    setAvailablePlayers(playerResult)
   }
 
   useEffect(() => {
     let isMounted = true
-    Promise.all([getTeams(), getAvailableIconPlayers()])
+    Promise.all([getTeams({ includePrivate: true }), getAvailableTeamPlayers()])
       .then(([teamResult, playerResult]) => {
         if (!isMounted) return
         setTeams(teamResult)
-        setIconPlayers(playerResult)
+        setAvailablePlayers(playerResult)
       })
       .catch((error) => {
         console.error('Could not load team form data:', error)
         if (isMounted) {
-          setLoadError('Could not load teams and available icon players. Check your admin access and refresh the page.')
+          setLoadError('Could not load teams and available players. Check your admin access and refresh the page.')
         }
       })
       .finally(() => {
@@ -82,32 +113,90 @@ export default function TeamForm() {
     if (name === 'photoPath') setPhotoPreviewError(false)
   }
 
+  const cancelEdit = () => {
+    setEditingTeamId(null)
+    setValues(initialValues)
+    setFieldErrors({})
+    setErrorMessage('')
+    setPhotoPreviewError(false)
+  }
+
+  const startEdit = (team) => {
+    setEditingTeamId(team.id)
+    setValues({
+      teamName: team.teamName || '',
+      ownerPlayerId: team.ownerPlayerId || '',
+      ownerEmail: team.ownerEmail || '',
+      ownerPlays: team.ownerPlays === true,
+      iconPlayerId: team.iconPlayerId || '',
+      photoPath: team.photoUrl || '',
+    })
+    setFieldErrors({})
+    setErrorMessage('')
+    setSuccessMessage('')
+    setPhotoPreviewError(false)
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setErrorMessage('')
     setSuccessMessage('')
-    const result = validateTeamForm(values, iconPlayers)
+    const result = validateTeamForm(values, formPlayers)
     setFieldErrors(result.errors)
     if (!result.value) return
 
     setIsSaving(true)
     try {
-      await addTeam(result.value)
+      if (isEditing) {
+        await updateTeam(editingTeamId, result.value)
+      } else {
+        await addTeam(result.value)
+      }
+      const wasEditing = isEditing
+      setEditingTeamId(null)
       setValues(initialValues)
       setPhotoPreviewError(false)
       setFieldErrors({})
-      setSuccessMessage('Team added. The icon player is assigned free of charge.')
+      setSuccessMessage(wasEditing
+        ? 'Team details updated successfully.'
+        : 'Team added. The icon player is assigned free of charge.')
       try {
         await refreshData()
       } catch (error) {
-        console.error('Team was added, but the list could not refresh:', error)
-        setSuccessMessage('Team was added, but the lists could not refresh. Reload the page to see the changes.')
+        console.error('Team was saved, but the list could not refresh:', error)
+        setSuccessMessage('Team was saved, but the lists could not refresh. Reload the page to see the changes.')
       }
     } catch (error) {
-      console.error('Could not add team:', error)
-      setErrorMessage(error.message || 'Could not add the team. Please try again.')
+      console.error('Could not save team:', error)
+      setErrorMessage(error.message || 'Could not save the team. Please try again.')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleDelete = async (team) => {
+    if (!window.confirm(`Delete ${team.teamName}? Its icon player will become available again.`)) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+    setDeletingTeamId(team.id)
+    try {
+      await deleteTeam(team.id)
+      if (editingTeamId === team.id) cancelEdit()
+      setSuccessMessage(`${team.teamName} was deleted.`)
+      try {
+        await refreshData()
+      } catch (error) {
+        console.error('Team was deleted, but the list could not refresh:', error)
+        setSuccessMessage('Team was deleted, but the lists could not refresh. Reload the page to see the changes.')
+      }
+    } catch (error) {
+      console.error('Could not delete team:', error)
+      setErrorMessage(error.message || 'Could not delete the team. Please try again.')
+    } finally {
+      setDeletingTeamId(null)
     }
   }
 
@@ -115,9 +204,11 @@ export default function TeamForm() {
 
   return (
     <AdminFormLayout
-      eyebrow="TEAM MANAGEMENT"
-      title="Add a team"
-      description="Create a team profile, assign its owner, and choose one available icon player."
+      eyebrow={isEditing ? 'TEAM MANAGEMENT / EDIT' : 'TEAM MANAGEMENT'}
+      title={isEditing ? 'Edit team' : 'Add a team'}
+      description={isEditing
+        ? 'Update the team profile, owner, or icon player.'
+        : 'Create a team profile, assign its owner, and choose one available icon player.'}
     >
       {loadError && <p className="admin-form-alert admin-form-alert-error" role="alert">{loadError}</p>}
       {errorMessage && <p className="admin-form-alert admin-form-alert-error" role="alert">{errorMessage}</p>}
@@ -125,10 +216,10 @@ export default function TeamForm() {
 
       <form className="admin-data-card" onSubmit={handleSubmit} noValidate>
         <div className="admin-card-heading">
-          <span className="admin-card-step" aria-hidden="true">01</span>
+          <span className="admin-card-step" aria-hidden="true">{isEditing ? 'EDIT' : '01'}</span>
           <div>
-            <h2>Team profile</h2>
-            <p>Set the team identity, owner, and free icon player.</p>
+            <h2>{isEditing ? 'Edit team details' : 'Team profile'}</h2>
+            <p>{isEditing ? 'Make the required changes and save the updated team.' : 'Set the team identity, owner, and free icon player.'}</p>
           </div>
           <span className="admin-required-note"><span className="admin-required-mark">*</span> Required fields</span>
         </div>
@@ -139,9 +230,13 @@ export default function TeamForm() {
             {fieldErrors.teamName && <p id="team-name-error" className="admin-form-field-error">{fieldErrors.teamName}</p>}
           </div>
           <div className="admin-form-field">
-            <label htmlFor="team-owner-name">Owner name <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <input id="team-owner-name" name="ownerName" value={values.ownerName} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerName)} aria-describedby={fieldErrors.ownerName ? 'team-owner-name-error' : undefined} required />
-            {fieldErrors.ownerName && <p id="team-owner-name-error" className="admin-form-field-error">{fieldErrors.ownerName}</p>}
+            <label htmlFor="team-owner-player">Team owner (player) <span className="admin-required-mark" aria-hidden="true">*</span></label>
+            <select id="team-owner-player" name="ownerPlayerId" value={values.ownerPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerPlayerId)} aria-describedby={fieldErrors.ownerPlayerId ? 'team-owner-player-error' : 'team-owner-player-help'} required>
+              <option value="">Select an available player</option>
+              {ownerPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+            </select>
+            {fieldErrors.ownerPlayerId && <p id="team-owner-player-error" className="admin-form-field-error">{fieldErrors.ownerPlayerId}</p>}
+            {!fieldErrors.ownerPlayerId && <p id="team-owner-player-help" className="admin-form-help">The selected owner is reserved for this team and will not be available in the auction.</p>}
           </div>
           <div className="admin-form-field">
             <label htmlFor="team-owner-email">Owner email <span className="admin-form-help">(optional, private)</span></label>
@@ -152,11 +247,11 @@ export default function TeamForm() {
             <label htmlFor="team-icon-player">Icon player <span className="admin-required-mark" aria-hidden="true">*</span></label>
             <select id="team-icon-player" name="iconPlayerId" value={values.iconPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.iconPlayerId)} aria-describedby={fieldErrors.iconPlayerId ? 'team-icon-player-error' : 'team-icon-player-help'} required>
               <option value="">Select an available player</option>
-              {iconPlayers.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+              {iconPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
             </select>
             {fieldErrors.iconPlayerId && <p id="team-icon-player-error" className="admin-form-field-error">{fieldErrors.iconPlayerId}</p>}
-            {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">Only unassigned players appear here. The icon player is free.</p>}
-            {!loadError && !isLoading && iconPlayers.length === 0 && <p className="admin-form-field-error">Add at least one player before creating a team.</p>}
+            {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
+            {!loadError && !isLoading && formPlayers.length < 2 && <p className="admin-form-field-error">Add at least two available players to create a team.</p>}
           </div>
           <div className="admin-form-field admin-form-field-full">
             <label htmlFor="team-photo-path">Team photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
@@ -183,17 +278,24 @@ export default function TeamForm() {
           <div className="admin-rule-summary" aria-label="Team budget and roster summary">
             <div className="admin-rule-summary-item"><span>Starting budget</span><strong>50,000 points</strong></div>
             <div className="admin-rule-summary-item"><span>Owner fee</span><strong>{values.ownerPlays ? '5,000 points' : 'No fee'}</strong></div>
-            <div className="admin-rule-summary-item"><span>Initial roster</span><strong>2 of 10 slots</strong></div>
+            <div className="admin-rule-summary-item"><span>Initial roster</span><strong>{values.ownerPlays ? '2' : '1'} of 10 slots</strong></div>
           </div>
           <p className="admin-team-rules-note">
-            The owner and icon player each count toward the 8–10 player roster. Icon players are assigned free of charge.
+            The owner is reserved from the auction. They count toward the 8–10 player roster only when participation is enabled. The icon player is assigned free.
           </p>
         </div>
         <div className="admin-form-submit-row">
           <p className="admin-form-submit-note">Team owner email addresses are stored privately.</p>
-          <button className="admin-form-submit" type="submit" disabled={isSaving || isLoading || iconPlayers.length === 0}>
-            {isSaving ? 'Saving team...' : 'Add team'}
-          </button>
+          <div className="admin-form-submit-actions">
+            {isEditing && (
+              <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
+                Cancel
+              </button>
+            )}
+            <button className="admin-form-submit" type="submit" disabled={isSaving || isLoading || formPlayers.length < 2 || deletingTeamId !== null}>
+              {isSaving ? 'Saving team...' : isEditing ? 'Update team' : 'Add team'}
+            </button>
+          </div>
         </div>
       </form>
 
@@ -229,7 +331,7 @@ export default function TeamForm() {
           <div className="admin-table-wrap">
             <table className="admin-data-table">
               <thead>
-                <tr><th>Team</th><th>Owner</th><th>Icon player</th><th>Owner playing</th><th>Roster</th><th>Points remaining</th></tr>
+                <tr><th>Team</th><th>Owner</th><th>Icon player</th><th>Owner playing</th><th>Roster</th><th>Points remaining</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {visibleTeams.map((team) => (
@@ -240,6 +342,28 @@ export default function TeamForm() {
                     <td>{team.ownerPlays ? 'Yes (5,000 pts)' : 'No'}</td>
                     <td>{team.rosterCount} / 10</td>
                     <td>{team.remainingPoints?.toLocaleString() ?? '—'} pts</td>
+                    <td>
+                      <div className="admin-table-actions">
+                        <button
+                          className="admin-row-action"
+                          type="button"
+                          onClick={() => startEdit(team)}
+                          disabled={isSaving || deletingTeamId !== null}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="admin-row-action admin-row-action-danger"
+                          type="button"
+                          onClick={() => handleDelete(team)}
+                          disabled={!isTeamDeletable(team) || isSaving || deletingTeamId !== null}
+                          title={isTeamDeletable(team) ? 'Delete team' : 'Teams with auction players or spending cannot be deleted'}
+                          aria-label={`Delete ${team.teamName}`}
+                        >
+                          {deletingTeamId === team.id ? 'Deleting...' : 'Delete'}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

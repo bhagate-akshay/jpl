@@ -306,7 +306,7 @@ export default function PlayerForm() {
                     <td>{player.basePoints} pts</td>
                     <td>
                       <span className={`admin-player-status ${isPlayerDeletable(player) ? 'admin-player-status-available' : 'admin-player-status-assigned'}`}>
-                        {player.status === 'available' ? 'Available' : player.status === 'icon' ? 'Icon player' : player.status || 'Assigned'}
+                        {player.status === 'available' ? 'Available' : player.status === 'icon' ? 'Icon player' : player.status === 'owner' ? 'Team owner' : player.status || 'Assigned'}
                       </span>
                     </td>
                     <td>
