@@ -56,6 +56,7 @@ export default function TeamForm() {
     player.id !== values.ownerPlayerId &&
     player.id !== editedTeam?.ownerPlayerId,
   )
+  const minimumPlayerChoices = values.ownerPlays ? 2 : 1
   const filteredTeams = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
     if (!query) return teams
@@ -106,8 +107,16 @@ export default function TeamForm() {
 
   const updateField = (event) => {
     const { name, value, checked, type } = event.target
-    setValues((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
-    setFieldErrors((current) => ({ ...current, [name]: '' }))
+    setValues((current) => {
+      const nextValues = { ...current, [name]: type === 'checkbox' ? checked : value }
+      if (name === 'ownerPlays' && !checked) nextValues.ownerPlayerId = ''
+      return nextValues
+    })
+    setFieldErrors((current) => ({
+      ...current,
+      [name]: '',
+      ...(name === 'ownerPlays' && !checked ? { ownerPlayerId: '' } : {}),
+    }))
     setErrorMessage('')
     setSuccessMessage('')
     if (name === 'photoPath') setPhotoPreviewError(false)
@@ -125,7 +134,7 @@ export default function TeamForm() {
     setEditingTeamId(team.id)
     setValues({
       teamName: team.teamName || '',
-      ownerPlayerId: team.ownerPlayerId || '',
+      ownerPlayerId: team.ownerPlays ? team.ownerPlayerId || '' : '',
       ownerEmail: team.ownerEmail || '',
       ownerPlays: team.ownerPlays === true,
       iconPlayerId: team.iconPlayerId || '',
@@ -208,7 +217,7 @@ export default function TeamForm() {
       title={isEditing ? 'Edit team' : 'Add a team'}
       description={isEditing
         ? 'Update the team profile, owner, or icon player.'
-        : 'Create a team profile, assign its owner, and choose one available icon player.'}
+        : 'Create a team profile, choose an available icon player, and optionally add the owner as a playing member.'}
     >
       {loadError && <p className="admin-form-alert admin-form-alert-error" role="alert">{loadError}</p>}
       {errorMessage && <p className="admin-form-alert admin-form-alert-error" role="alert">{errorMessage}</p>}
@@ -230,30 +239,11 @@ export default function TeamForm() {
             {fieldErrors.teamName && <p id="team-name-error" className="admin-form-field-error">{fieldErrors.teamName}</p>}
           </div>
           <div className="admin-form-field">
-            <label htmlFor="team-owner-player">Team owner (player) <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <select id="team-owner-player" name="ownerPlayerId" value={values.ownerPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerPlayerId)} aria-describedby={fieldErrors.ownerPlayerId ? 'team-owner-player-error' : 'team-owner-player-help'} required>
-              <option value="">Select an available player</option>
-              {ownerPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-            </select>
-            {fieldErrors.ownerPlayerId && <p id="team-owner-player-error" className="admin-form-field-error">{fieldErrors.ownerPlayerId}</p>}
-            {!fieldErrors.ownerPlayerId && <p id="team-owner-player-help" className="admin-form-help">The selected owner is reserved for this team and will not be available in the auction.</p>}
-          </div>
-          <div className="admin-form-field">
             <label htmlFor="team-owner-email">Owner email <span className="admin-form-help">(optional, private)</span></label>
             <input id="team-owner-email" name="ownerEmail" type="email" value={values.ownerEmail} onChange={updateField} autoComplete="email" aria-invalid={Boolean(fieldErrors.ownerEmail)} aria-describedby={fieldErrors.ownerEmail ? 'team-owner-email-error' : undefined} />
             {fieldErrors.ownerEmail && <p id="team-owner-email-error" className="admin-form-field-error">{fieldErrors.ownerEmail}</p>}
           </div>
           <div className="admin-form-field">
-            <label htmlFor="team-icon-player">Icon player <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <select id="team-icon-player" name="iconPlayerId" value={values.iconPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.iconPlayerId)} aria-describedby={fieldErrors.iconPlayerId ? 'team-icon-player-error' : 'team-icon-player-help'} required>
-              <option value="">Select an available player</option>
-              {iconPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-            </select>
-            {fieldErrors.iconPlayerId && <p id="team-icon-player-error" className="admin-form-field-error">{fieldErrors.iconPlayerId}</p>}
-            {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
-            {!loadError && !isLoading && formPlayers.length < 2 && <p className="admin-form-field-error">Add at least two available players to create a team.</p>}
-          </div>
-          <div className="admin-form-field admin-form-field-full">
             <label htmlFor="team-photo-path">Team photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
             <input id="team-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="team-name.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'team-photo-help team-photo-error' : 'team-photo-help'} required />
             <p id="team-photo-help" className="admin-form-help">Place the image in public/assets/teams/. JPG, PNG, WebP, or AVIF.</p>
@@ -266,22 +256,44 @@ export default function TeamForm() {
             )}
             {photo.value && photoPreviewError && <p className="admin-form-field-error">Photo not found at {photo.value}</p>}
           </div>
+          <div className="admin-form-field">
+            <label htmlFor="team-icon-player">Icon player <span className="admin-required-mark" aria-hidden="true">*</span></label>
+            <select id="team-icon-player" name="iconPlayerId" value={values.iconPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.iconPlayerId)} aria-describedby={fieldErrors.iconPlayerId ? 'team-icon-player-error' : 'team-icon-player-help'} required>
+              <option value="">Select an available player</option>
+              {iconPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+            </select>
+            {fieldErrors.iconPlayerId && <p id="team-icon-player-error" className="admin-form-field-error">{fieldErrors.iconPlayerId}</p>}
+            {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
+            {!loadError && !isLoading && !values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least one available player to assign an icon player.</p>}
+          </div>
         </div>
         <div className="admin-team-rules">
-          <label className="admin-form-checkbox">
-            <input name="ownerPlays" type="checkbox" checked={values.ownerPlays} onChange={updateField} />
-            <span>
-              Owner participates in the auction
-              <span className="admin-form-help">Adds the owner to the roster and deducts 5,000 points.</span>
-            </span>
-          </label>
+          <div className="admin-team-owner-settings">
+            <label className="admin-form-checkbox">
+              <input name="ownerPlays" type="checkbox" checked={values.ownerPlays} onChange={updateField} />
+              <span>
+                Owner participates in the auction
+                <span className="admin-form-help">Adds the selected owner to the roster and deducts 5,000 points.</span>
+              </span>
+            </label>
+            <div className="admin-form-field admin-team-owner-field">
+              <label htmlFor="team-owner-player">Owner player {values.ownerPlays && <span className="admin-required-mark" aria-hidden="true">*</span>}</label>
+              <select id="team-owner-player" name="ownerPlayerId" value={values.ownerPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerPlayerId)} aria-describedby={fieldErrors.ownerPlayerId ? 'team-owner-player-error' : 'team-owner-player-help'} disabled={!values.ownerPlays} required={values.ownerPlays}>
+                <option value="">Select an available player</option>
+                {ownerPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+              </select>
+              {fieldErrors.ownerPlayerId && <p id="team-owner-player-error" className="admin-form-field-error">{fieldErrors.ownerPlayerId}</p>}
+              {!fieldErrors.ownerPlayerId && <p id="team-owner-player-help" className="admin-form-help">{values.ownerPlays ? 'Reserved for this team; unavailable for auction.' : 'Enable owner participation to select a player.'}</p>}
+              {!loadError && !isLoading && values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least two available players to assign both the owner and icon player.</p>}
+            </div>
+          </div>
           <div className="admin-rule-summary" aria-label="Team budget and roster summary">
             <div className="admin-rule-summary-item"><span>Starting budget</span><strong>50,000 points</strong></div>
             <div className="admin-rule-summary-item"><span>Owner fee</span><strong>{values.ownerPlays ? '5,000 points' : 'No fee'}</strong></div>
             <div className="admin-rule-summary-item"><span>Initial roster</span><strong>{values.ownerPlays ? '2' : '1'} of 10 slots</strong></div>
           </div>
           <p className="admin-team-rules-note">
-            The owner is reserved from the auction. They count toward the 8–10 player roster only when participation is enabled. The icon player is assigned free.
+            A selected owner player is reserved from the auction. They count toward the 8–10 player roster only when participation is enabled. The icon player is assigned free.
           </p>
         </div>
         <div className="admin-form-submit-row">
@@ -292,7 +304,7 @@ export default function TeamForm() {
                 Cancel
               </button>
             )}
-            <button className="admin-form-submit" type="submit" disabled={isSaving || isLoading || formPlayers.length < 2 || deletingTeamId !== null}>
+            <button className="admin-form-submit" type="submit" disabled={isSaving || isLoading || formPlayers.length < minimumPlayerChoices || deletingTeamId !== null}>
               {isSaving ? 'Saving team...' : isEditing ? 'Update team' : 'Add team'}
             </button>
           </div>

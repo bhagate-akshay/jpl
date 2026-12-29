@@ -319,7 +319,14 @@
 }
 
 .admin-team-rules .admin-form-checkbox {
-  max-width: 540px;
+  max-width: none;
+}
+
+.admin-team-owner-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
 }
 
 .admin-rule-summary {
@@ -630,6 +637,10 @@
 
   .admin-team-rules {
     padding: 18px;
+  }
+
+  .admin-team-owner-settings {
+    grid-template-columns: 1fr;
   }
 
   .admin-form-submit-row {

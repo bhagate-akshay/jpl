@@ -69,11 +69,14 @@ export async function getTeams({ includePrivate = false } = {}) {
 export async function addTeam(team) {
   const teamReference = doc(teamsCollection, nameDocumentId(team.normalizedName))
   const iconPlayerReference = doc(playersCollection, team.iconPlayerId)
-  const ownerPlayerReference = doc(playersCollection, team.ownerPlayerId)
+  const ownerPlayerId = team.ownerPlays ? team.ownerPlayerId : null
+  const ownerPlayerReference = ownerPlayerId
+    ? doc(playersCollection, ownerPlayerId)
+    : null
   const privateTeamReference = doc(privateTeamsCollection, teamReference.id)
 
   try {
-    if (!team.ownerPlayerId || team.ownerPlayerId === team.iconPlayerId) {
+    if (team.ownerPlays && (!ownerPlayerId || ownerPlayerId === team.iconPlayerId)) {
       throw new Error('Choose different players for the team owner and icon player.')
     }
 
@@ -92,7 +95,9 @@ export async function addTeam(team) {
       const [existingTeamSnapshot, iconPlayerSnapshot, ownerPlayerSnapshot] = await Promise.all([
         transaction.get(teamReference),
         transaction.get(iconPlayerReference),
-        transaction.get(ownerPlayerReference),
+        ownerPlayerReference
+          ? transaction.get(ownerPlayerReference)
+          : Promise.resolve(null),
       ])
 
       if (existingTeamSnapshot.exists()) {
@@ -101,12 +106,12 @@ export async function addTeam(team) {
       if (!iconPlayerSnapshot.exists()) {
         throw new Error('The selected icon player no longer exists. Refresh the form.')
       }
-      if (!ownerPlayerSnapshot.exists()) {
+      if (ownerPlayerReference && !ownerPlayerSnapshot?.exists()) {
         throw new Error('The selected team owner no longer exists. Refresh the form.')
       }
 
       const iconPlayer = iconPlayerSnapshot.data()
-      const ownerPlayer = ownerPlayerSnapshot.data()
+      const ownerPlayer = ownerPlayerSnapshot?.data()
       if (
         iconPlayer.status !== 'available' ||
         iconPlayer.isIconPlayer === true ||
@@ -117,14 +122,14 @@ export async function addTeam(team) {
       ) {
         throw new Error('The selected icon player is no longer available. Refresh the form.')
       }
-      if (
+      if (ownerPlayer && (
         ownerPlayer.status !== 'available' ||
         ownerPlayer.isIconPlayer === true ||
         ownerPlayer.iconTeamId ||
         ownerPlayer.isTeamOwner === true ||
         ownerPlayer.ownerTeamId ||
         ownerPlayer.teamId
-      ) {
+      )) {
         throw new Error('The selected team owner is no longer available. Refresh the form.')
       }
 
@@ -132,9 +137,9 @@ export async function addTeam(team) {
       transaction.set(teamReference, {
         teamName: team.teamName,
         normalizedName: team.normalizedName,
-        ownerName: ownerPlayer.name,
-        ownerPlayerId: team.ownerPlayerId,
-        ownerPlayerName: ownerPlayer.name,
+        ownerName: ownerPlayer?.name || '',
+        ownerPlayerId,
+        ownerPlayerName: ownerPlayer?.name || '',
         ownerPlays: team.ownerPlays,
         ownerFeePoints,
         iconPlayerId: team.iconPlayerId,
@@ -144,8 +149,8 @@ export async function addTeam(team) {
         budgetPoints: TEAM_BUDGET_POINTS,
         spentPoints: 0,
         remainingPoints: TEAM_BUDGET_POINTS - ownerFeePoints,
-        rosterPlayerIds: team.ownerPlays
-          ? [team.iconPlayerId, team.ownerPlayerId]
+        rosterPlayerIds: ownerPlayerId
+          ? [team.iconPlayerId, ownerPlayerId]
           : [team.iconPlayerId],
         rosterCount: 1 + (team.ownerPlays ? 1 : 0),
         minRosterSize: 8,
@@ -166,14 +171,16 @@ export async function addTeam(team) {
         status: 'icon',
         teamId: teamReference.id,
       })
-      transaction.update(ownerPlayerReference, {
-        isIconPlayer: false,
-        iconTeamId: null,
-        isTeamOwner: true,
-        ownerTeamId: teamReference.id,
-        status: 'owner',
-        teamId: teamReference.id,
-      })
+      if (ownerPlayerReference) {
+        transaction.update(ownerPlayerReference, {
+          isIconPlayer: false,
+          iconTeamId: null,
+          isTeamOwner: true,
+          ownerTeamId: teamReference.id,
+          status: 'owner',
+          teamId: teamReference.id,
+        })
+      }
     })
   } catch (error) {
     throw formatWriteError(error)
@@ -185,9 +192,13 @@ export async function addTeam(team) {
 export async function updateTeam(teamId, team) {
   const teamReference = doc(teamsCollection, teamId)
   const privateTeamReference = doc(privateTeamsCollection, teamId)
+  const ownerPlayerId = team.ownerPlays ? team.ownerPlayerId : null
 
   try {
-    if (!team.ownerPlayerId || team.ownerPlayerId === team.iconPlayerId) {
+    if (team.ownerPlays && !ownerPlayerId) {
+      throw new Error('Choose a player as the team owner when the owner participates.')
+    }
+    if (ownerPlayerId && ownerPlayerId === team.iconPlayerId) {
       throw new Error('Choose different players for the team owner and icon player.')
     }
 
@@ -217,14 +228,16 @@ export async function updateTeam(teamId, team) {
       }
       const currentOwnerPlayerId = currentTeam.ownerPlayerId || null
       const isChangingIconPlayer = team.iconPlayerId !== currentIconPlayerId
-      const isChangingOwnerPlayer = team.ownerPlayerId !== currentOwnerPlayerId
+      const isChangingOwnerPlayer = ownerPlayerId !== currentOwnerPlayerId
 
       const currentIconPlayerReference = doc(playersCollection, currentIconPlayerId)
       const selectedIconPlayerReference = doc(playersCollection, team.iconPlayerId)
       const currentOwnerPlayerReference = currentOwnerPlayerId
         ? doc(playersCollection, currentOwnerPlayerId)
         : null
-      const selectedOwnerPlayerReference = doc(playersCollection, team.ownerPlayerId)
+      const selectedOwnerPlayerReference = ownerPlayerId
+        ? doc(playersCollection, ownerPlayerId)
+        : null
       const [
         currentIconSnapshot,
         selectedIconSnapshot,
@@ -238,7 +251,7 @@ export async function updateTeam(teamId, team) {
         currentOwnerPlayerReference
           ? transaction.get(currentOwnerPlayerReference)
           : Promise.resolve(null),
-        !isChangingOwnerPlayer
+        !isChangingOwnerPlayer || !selectedOwnerPlayerReference
           ? Promise.resolve(null)
           : transaction.get(selectedOwnerPlayerReference),
       ])
@@ -287,23 +300,26 @@ export async function updateTeam(teamId, team) {
 
       let selectedOwnerPlayer = currentOwnerPlayer
       if (isChangingOwnerPlayer) {
-        if (!selectedOwnerSnapshot?.exists()) {
+        selectedOwnerPlayer = null
+        if (selectedOwnerPlayerReference && !selectedOwnerSnapshot?.exists()) {
           throw new Error('The selected team owner no longer exists. Refresh the form.')
         }
-        selectedOwnerPlayer = selectedOwnerSnapshot.data()
-        if (
+        if (selectedOwnerSnapshot?.exists()) {
+          selectedOwnerPlayer = selectedOwnerSnapshot.data()
+        }
+        if (selectedOwnerPlayer && (
           selectedOwnerPlayer.status !== 'available' ||
           selectedOwnerPlayer.isIconPlayer === true ||
           selectedOwnerPlayer.iconTeamId ||
           selectedOwnerPlayer.isTeamOwner === true ||
           selectedOwnerPlayer.ownerTeamId ||
           selectedOwnerPlayer.teamId
-        ) {
+        )) {
           throw new Error('The selected team owner is no longer available. Refresh the form.')
         }
       }
 
-      if (!selectedOwnerPlayer) {
+      if (team.ownerPlays && !selectedOwnerPlayer) {
         throw new Error('Choose an available player as the team owner.')
       }
 
@@ -325,9 +341,12 @@ export async function updateTeam(teamId, team) {
         rosterPlayerIds.some((playerId) =>
           playerId !== currentIconPlayerId && playerId !== currentOwnerPlayerId,
         )
+      const changesOwnerRoster =
+        currentTeam.ownerPlays !== team.ownerPlays ||
+        (isChangingOwnerPlayer && (currentTeam.ownerPlays || team.ownerPlays))
       if (
         hasAuctionActivity &&
-        (isChangingOwnerPlayer || currentTeam.ownerPlays !== team.ownerPlays)
+        changesOwnerRoster
       ) {
         throw new Error('The owner and owner participation cannot be changed after auction activity.')
       }
@@ -340,14 +359,14 @@ export async function updateTeam(teamId, team) {
         const currentOwnerIndex = rosterPlayerIds.indexOf(currentOwnerPlayerId)
         if (currentOwnerIndex !== -1) rosterPlayerIds.splice(currentOwnerIndex, 1)
       }
-      if (team.ownerPlays) rosterPlayerIds.push(team.ownerPlayerId)
+      if (ownerPlayerId) rosterPlayerIds.push(ownerPlayerId)
 
       transaction.update(teamReference, {
         teamName: team.teamName,
         normalizedName: team.normalizedName,
-        ownerName: selectedOwnerPlayer.name,
-        ownerPlayerId: team.ownerPlayerId,
-        ownerPlayerName: selectedOwnerPlayer.name,
+        ownerName: selectedOwnerPlayer?.name || '',
+        ownerPlayerId,
+        ownerPlayerName: selectedOwnerPlayer?.name || '',
         ownerPlays: team.ownerPlays,
         ownerFeePoints,
         iconPlayerId: team.iconPlayerId,
@@ -403,15 +422,17 @@ export async function updateTeam(teamId, team) {
             updatedAt: serverTimestamp(),
           })
         }
-        transaction.update(selectedOwnerPlayerReference, {
-          isIconPlayer: false,
-          iconTeamId: null,
-          isTeamOwner: true,
-          ownerTeamId: teamId,
-          teamId,
-          status: 'owner',
-          updatedAt: serverTimestamp(),
-        })
+        if (selectedOwnerPlayerReference) {
+          transaction.update(selectedOwnerPlayerReference, {
+            isIconPlayer: false,
+            iconTeamId: null,
+            isTeamOwner: true,
+            ownerTeamId: teamId,
+            teamId,
+            status: 'owner',
+            updatedAt: serverTimestamp(),
+          })
+        }
       }
     })
   } catch (error) {

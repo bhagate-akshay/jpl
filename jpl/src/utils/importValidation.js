@@ -88,10 +88,12 @@ export function validateTeamForm(values, availablePlayers) {
   if (!teamName) errors.teamName = 'Team name is required.'
   else if (teamName.length > 100) errors.teamName = 'Team name must be 100 characters or fewer.'
 
-  if (!ownerPlayer) errors.ownerPlayerId = 'Choose an available player as the team owner.'
+  if (values.ownerPlays && !ownerPlayer) {
+    errors.ownerPlayerId = 'Choose an available player as the team owner.'
+  }
   if (ownerEmail && !isValidEmail(ownerEmail)) errors.ownerEmail = 'Enter a valid email address.'
   if (!iconPlayer) errors.iconPlayerId = 'Choose an available icon player.'
-  else if (ownerPlayer && ownerPlayer.id === iconPlayer.id) {
+  else if (values.ownerPlays && ownerPlayer && ownerPlayer.id === iconPlayer.id) {
     errors.iconPlayerId = 'The owner and icon player must be different players.'
   }
   if (photo.error) errors.photoPath = photo.error
@@ -103,8 +105,8 @@ export function validateTeamForm(values, availablePlayers) {
     value: {
       teamName,
       normalizedName: normalizeName(teamName),
-      ownerPlayerId: ownerPlayer.id,
-      ownerName: ownerPlayer.name,
+      ownerPlayerId: values.ownerPlays ? ownerPlayer.id : null,
+      ownerName: values.ownerPlays ? ownerPlayer.name : '',
       ownerEmail,
       ownerPlays: values.ownerPlays,
       iconPlayerId: iconPlayer.id,

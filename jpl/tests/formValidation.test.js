@@ -143,11 +143,32 @@ test('team owner and icon player must be different players', () => {
     teamName: 'Kolhapur Kings',
     ownerPlayerId: player.id,
     ownerEmail: '',
-    ownerPlays: false,
+    ownerPlays: true,
     iconPlayerId: player.id,
     photoPath: 'kings.jpg',
   }, [player])
 
   assert.equal(result.value, null)
   assert.match(result.errors.iconPlayerId, /different players/)
+})
+
+test('team owner player is optional unless the owner participates', () => {
+  const iconPlayer = { id: 'icon-1', name: 'Aarav Jain', status: 'available' }
+  const values = {
+    teamName: 'Kolhapur Kings',
+    ownerPlayerId: '',
+    ownerEmail: '',
+    ownerPlays: false,
+    iconPlayerId: iconPlayer.id,
+    photoPath: 'kings.jpg',
+  }
+
+  const ownerNotPlaying = validateTeamForm(values, [iconPlayer])
+  assert.deepEqual(ownerNotPlaying.errors, {})
+  assert.equal(ownerNotPlaying.value.ownerPlayerId, null)
+  assert.equal(ownerNotPlaying.value.ownerName, '')
+
+  const ownerPlaying = validateTeamForm({ ...values, ownerPlays: true }, [iconPlayer])
+  assert.equal(ownerPlaying.value, null)
+  assert.match(ownerPlaying.errors.ownerPlayerId, /Choose an available player/)
 })
