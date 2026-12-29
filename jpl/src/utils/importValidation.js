@@ -1,6 +1,8 @@
 export const normalizeName = (name) =>
   String(name).normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 
+export const nameDocumentId = (normalizedName) => `name_${encodeURIComponent(normalizedName)}`
+
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
 export function normalizePhotoPath(value, assetFolder) {

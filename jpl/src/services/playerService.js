@@ -6,7 +6,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import { normalizeName } from '../utils/importValidation'
+import { nameDocumentId, normalizeName } from '../utils/importValidation'
 
 const playersCollection = collection(db, 'players')
 const privatePlayersCollection = collection(db, 'playerPrivate')
@@ -42,23 +42,27 @@ export async function getPlayers() {
 }
 
 export async function addPlayer(player) {
-  const playerReference = doc(playersCollection)
+  const playerReference = doc(playersCollection, nameDocumentId(player.normalizedName))
   const privatePlayerReference = doc(privatePlayersCollection, playerReference.id)
 
   try {
-    await runTransaction(db, async (transaction) => {
-      const existingPlayers = await transaction.get(playersCollection)
-      const duplicate = existingPlayers.docs.find((snapshot) => {
-        const existingPlayer = snapshot.data()
-        const existingName =
-          existingPlayer.normalizedName || normalizeName(existingPlayer.name || '')
-        return existingName === player.normalizedName
-      })
+    const existingPlayers = await getDocs(playersCollection)
+    const duplicate = existingPlayers.docs.find((snapshot) => {
+      const existingPlayer = snapshot.data()
+      const existingName =
+        existingPlayer.normalizedName || normalizeName(existingPlayer.name || '')
+      return existingName === player.normalizedName
+    })
 
-      if (duplicate) {
+    if (duplicate) {
+      throw new Error(`A player named "${player.name}" already exists.`)
+    }
+
+    await runTransaction(db, async (transaction) => {
+      const existingPlayer = await transaction.get(playerReference)
+      if (existingPlayer.exists()) {
         throw new Error(`A player named "${player.name}" already exists.`)
       }
-
       transaction.set(playerReference, {
         name: player.name,
         normalizedName: player.normalizedName,

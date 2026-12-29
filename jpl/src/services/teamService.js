@@ -6,7 +6,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import { normalizeName } from '../utils/importValidation'
+import { nameDocumentId, normalizeName } from '../utils/importValidation'
 
 const playersCollection = collection(db, 'players')
 const teamsCollection = collection(db, 'teams')
@@ -52,27 +52,31 @@ export async function getTeams() {
 }
 
 export async function addTeam(team) {
-  const teamReference = doc(teamsCollection)
+  const teamReference = doc(teamsCollection, nameDocumentId(team.normalizedName))
   const iconPlayerReference = doc(playersCollection, team.iconPlayerId)
   const privateTeamReference = doc(privateTeamsCollection, teamReference.id)
 
   try {
+    const existingTeams = await getDocs(teamsCollection)
+    const duplicate = existingTeams.docs.find((snapshot) => {
+      const existingTeam = snapshot.data()
+      const existingName =
+        existingTeam.normalizedName || normalizeName(existingTeam.teamName || '')
+      return existingName === team.normalizedName
+    })
+    if (duplicate) {
+      throw new Error(`A team named "${team.teamName}" already exists.`)
+    }
+
     await runTransaction(db, async (transaction) => {
-      const [existingTeams, iconPlayerSnapshot] = await Promise.all([
-        transaction.get(teamsCollection),
+      const [existingTeamSnapshot, iconPlayerSnapshot] = await Promise.all([
+        transaction.get(teamReference),
         transaction.get(iconPlayerReference),
       ])
 
-      const duplicate = existingTeams.docs.find((snapshot) => {
-        const existingTeam = snapshot.data()
-        const existingName =
-          existingTeam.normalizedName || normalizeName(existingTeam.teamName || '')
-        return existingName === team.normalizedName
-      })
-      if (duplicate) {
+      if (existingTeamSnapshot.exists()) {
         throw new Error(`A team named "${team.teamName}" already exists.`)
       }
-
       if (!iconPlayerSnapshot.exists()) {
         throw new Error('The selected icon player no longer exists. Refresh the form.')
       }

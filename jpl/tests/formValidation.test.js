@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  nameDocumentId,
   normalizePhotoPath,
+  normalizeName,
   validatePlayerForm,
   validateTeamForm,
 } from '../src/utils/importValidation.js'
+
+test('normalized names produce stable, slash-safe Firestore document IDs', () => {
+  const normalizedName = normalizeName('Kolhapur/Kings')
+
+  assert.equal(normalizedName, normalizeName('kolhapur/kings'))
+  assert.ok(!nameDocumentId(normalizedName).includes('/'))
+  assert.notEqual(nameDocumentId(normalizedName), nameDocumentId(normalizeName('Kolhapur Kings')))
+})
 
 const validPlayer = {
   name: 'Aarav Jain',
