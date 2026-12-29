@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Search,
   SkipForward,
   UsersRound,
 } from 'lucide-react'
@@ -41,6 +42,7 @@ export default function AuctionControl() {
   const [actionError, setActionError] = useState('')
   const [actionMessage, setActionMessage] = useState('')
   const [selectedTeamId, setSelectedTeamId] = useState('')
+  const [teamSearchTerm, setTeamSearchTerm] = useState('')
   const [activeAction, setActiveAction] = useState('')
   const isActing = activeAction !== ''
 
@@ -82,6 +84,9 @@ export default function AuctionControl() {
     canTeamPlaceAuctionBid(team, nextBidPoints),
   )
   const selectedTeam = eligibleTeams.find((team) => team.id === selectedTeamId)
+  const filteredTeams = teams.filter((team) =>
+    String(team.teamName || '').toLowerCase().includes(teamSearchTerm.trim().toLowerCase()),
+  )
 
   const runAction = async (action, message, actionType) => {
     setActionError('')
@@ -247,7 +252,7 @@ export default function AuctionControl() {
           </section>
         )}
 
-        <section className="auction-control-board" aria-label="Current auction lot">
+        <section className="auction-control-board" aria-label="Current auction and team bidding">
           <div className="auction-current-lot">
             <div className="auction-section-heading">
               <div>
@@ -293,96 +298,137 @@ export default function AuctionControl() {
                     : 'The current player is loading or no longer available.'}
               </div>
             )}
+            <div className="auction-bid-summary">
+              <div>
+                <span className="admin-eyebrow">CURRENT BID</span>
+                <strong className="auction-current-bid">
+                  {isActive ? formatPoints(auction.currentBidPoints) : '—'}
+                </strong>
+              </div>
+              <div className="auction-leading-team">
+                <span>Leading team</span>
+                <strong>{currentTeam?.teamName || (isActive ? 'No bids yet' : '—')}</strong>
+              </div>
+            </div>
           </div>
 
-          <aside className="auction-bid-panel" aria-label="Bidding controls">
-            <p className="admin-eyebrow">CURRENT BID</p>
-            <strong className="auction-current-bid">{isActive ? formatPoints(auction.currentBidPoints) : '—'}</strong>
-            <div className="auction-leading-team">
-              <span>Leading team</span>
-              <strong>{currentTeam?.teamName || (isActive ? 'No bids yet' : '—')}</strong>
+          <section className="auction-team-picker" aria-label="Select team to bid">
+            <div className="auction-team-picker-heading">
+              <div>
+                <p className="admin-eyebrow">SELECT TEAM TO BID</p>
+                <h2>{isRunning ? `${eligibleTeams.length} eligible teams` : 'Teams & budgets'}</h2>
+              </div>
+              <label className="auction-team-search">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={teamSearchTerm}
+                  onChange={(event) => setTeamSearchTerm(event.target.value)}
+                  placeholder="Search teams..."
+                  aria-label="Search teams"
+                />
+              </label>
             </div>
-            {isActive && (
-              <div className="auction-session-actions">
-                {isRunning && (
-                  <button
-                    className="auction-pause-button"
-                    type="button"
-                    onClick={() => void runAction(pauseAuction, 'Auction paused.', 'pause')}
-                    disabled={isActing}
-                  >
-                    <Pause size={13} aria-hidden="true" />
-                    {activeAction === 'pause' ? 'Pausing...' : 'Pause auction'}
-                  </button>
-                )}
+            {filteredTeams.length > 0 ? (
+              <div className="auction-team-grid">
+                {filteredTeams.map((team, index) => {
+                  const eligible = isRunning && eligibleTeams.some((item) => item.id === team.id)
+                  const isSelected = selectedTeam?.id === team.id
+                  const rosterCount = Number(team.rosterCount || 0)
+                  const maxRosterSize = Number(team.maxRosterSize ?? 10)
+                  return (
+                    <button
+                      className={`auction-team-option${isSelected ? ' is-selected' : ''}`}
+                      type="button"
+                      key={team.id}
+                      onClick={() => setSelectedTeamId(team.id)}
+                      disabled={isActing || !eligible}
+                      aria-pressed={isSelected}
+                    >
+                      <span className="auction-team-option-number">{String(index + 1).padStart(2, '0')}</span>
+                      {team.photoUrl
+                        ? <img className="auction-team-option-logo" src={team.photoUrl} alt="" />
+                        : <span className="auction-team-option-logo is-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
+                      <span className="auction-team-option-copy">
+                        <strong>{team.teamName}</strong>
+                        <small>{rosterCount}/{maxRosterSize} players</small>
+                      </span>
+                      <span className="auction-team-option-budget">{formatPoints(team.remainingPoints)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="auction-team-picker-empty">
+                {teamSearchTerm.trim() ? 'No teams match your search.' : 'Add a team before starting the auction.'}
+              </p>
+            )}
+          </section>
+        </section>
+
+        <section className="auction-bid-toolbar" aria-label="Auction actions">
+          <div className="auction-next-bid">
+            <span>Next bid</span>
+            <strong>{formatPoints(nextBidPoints)}</strong>
+            <small>+100 pts per bid</small>
+          </div>
+          <button
+            className="auction-primary-button auction-bid-button"
+            type="button"
+            onClick={() => void runAction(
+              () => placeAuctionBid(selectedTeamId),
+              `${selectedTeam?.teamName || 'Team'} bid ${formatPoints(nextBidPoints)}.`,
+              'bid',
+            )}
+            disabled={!isRunning || isActing || !selectedTeam}
+          >
+            <Gavel size={15} aria-hidden="true" />
+            {activeAction === 'bid' ? 'Recording bid...' : `Place bid · ${formatPoints(nextBidPoints)}`}
+          </button>
+          {isRunning && currentPlayer && (
+            <div className="auction-lot-actions">
+              <button
+                className="auction-sell-button"
+                type="button"
+                onClick={handleSell}
+                disabled={isActing || !currentTeam}
+              >
+                {activeAction === 'sell' ? 'Selling...' : 'Sell player'}
+              </button>
+              <button
+                className="auction-unsold-button"
+                type="button"
+                onClick={handleUnsold}
+                disabled={isActing}
+              >
+                {activeAction === 'unsold' ? 'Marking unsold...' : 'Mark unsold'}
+              </button>
+            </div>
+          )}
+          {isActive && (
+            <div className="auction-session-actions">
+              {isRunning && (
                 <button
-                  className="auction-finish-button"
+                  className="auction-pause-button"
                   type="button"
-                  onClick={handleFinish}
+                  onClick={() => void runAction(pauseAuction, 'Auction paused.', 'pause')}
                   disabled={isActing}
                 >
-                  <Flag size={13} aria-hidden="true" />
-                  {activeAction === 'finish' ? 'Finishing...' : 'Finish auction'}
+                  <Pause size={13} aria-hidden="true" />
+                  {activeAction === 'pause' ? 'Pausing...' : 'Pause auction'}
                 </button>
-              </div>
-            )}
-            {isRunning && (
-              <>
-                <label className="auction-team-select-label" htmlFor="auction-bid-team">Choose a team to bid</label>
-                <select
-                  id="auction-bid-team"
-                  className="auction-team-select"
-                  value={selectedTeam ? selectedTeamId : ''}
-                  onChange={(event) => setSelectedTeamId(event.target.value)}
-                  disabled={isActing || eligibleTeams.length === 0}
-                >
-                  <option value="">Select an eligible team</option>
-                  {teams.map((team) => {
-                    const eligible = eligibleTeams.some((item) => item.id === team.id)
-                    return (
-                      <option key={team.id} value={team.id} disabled={!eligible}>
-                        {team.teamName} · {formatPoints(team.remainingPoints)} · {team.rosterCount}/10
-                      </option>
-                    )
-                  })}
-                </select>
-                <button
-                  className="auction-primary-button auction-bid-button"
-                  type="button"
-                  onClick={() => void runAction(
-                    () => placeAuctionBid(selectedTeamId),
-                    `${selectedTeam?.teamName || 'Team'} bid ${formatPoints(nextBidPoints)}.`,
-                    'bid',
-                  )}
-                  disabled={isActing || !selectedTeam}
-                >
-                  <Gavel size={15} aria-hidden="true" />
-                  {activeAction === 'bid' ? 'Recording bid...' : `Place bid · ${formatPoints(nextBidPoints)}`}
-                </button>
-                {!currentTeam && <p className="auction-bid-hint">The first bid starts at 500 points. Each following bid increases by 100.</p>}
-                {currentPlayer && (
-                  <div className="auction-lot-actions">
-                    <button
-                      className="auction-sell-button"
-                      type="button"
-                      onClick={handleSell}
-                      disabled={isActing || !currentTeam}
-                    >
-                      {activeAction === 'sell' ? 'Selling...' : 'Sell player'}
-                    </button>
-                    <button
-                      className="auction-unsold-button"
-                      type="button"
-                      onClick={handleUnsold}
-                      disabled={isActing}
-                    >
-                      {activeAction === 'unsold' ? 'Marking unsold...' : 'Mark unsold'}
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </aside>
+              )}
+              <button
+                className="auction-finish-button"
+                type="button"
+                onClick={handleFinish}
+                disabled={isActing}
+              >
+                <Flag size={13} aria-hidden="true" />
+                {activeAction === 'finish' ? 'Finishing...' : 'Finish auction'}
+              </button>
+            </div>
+          )}
         </section>
 
         <div className="auction-control-lower-grid">

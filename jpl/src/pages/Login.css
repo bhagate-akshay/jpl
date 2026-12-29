@@ -47,7 +47,7 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: 15.6px;
   font-weight: 750;
   letter-spacing: 0.16em;
 }
@@ -60,7 +60,7 @@
   border: 1px solid rgba(247, 248, 239, 0.42);
   border-radius: 11px;
   color: var(--login-gold);
-  font-size: 18px;
+  font-size: 21.6px;
   letter-spacing: 0;
 }
 
@@ -74,7 +74,7 @@
 .form-kicker {
   margin: 0 0 18px;
   color: var(--login-gold);
-  font-size: 11px;
+  font-size: 13.2px;
   font-weight: 750;
   letter-spacing: 0.18em;
 }
@@ -92,7 +92,7 @@
   max-width: 360px;
   margin: 24px 0 0;
   color: rgba(255, 250, 242, 0.82);
-  font-size: 16px;
+  font-size: 19.2px;
   line-height: 1.7;
 }
 
@@ -101,7 +101,7 @@
   align-items: center;
   gap: 10px;
   color: rgba(255, 250, 242, 0.82);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.13em;
 }
@@ -175,7 +175,7 @@
 .login-form-wrap h2 {
   margin: 0;
   color: var(--login-ink);
-  font-size: clamp(32px, 3vw, 42px);
+  font-size: clamp(38.4px, 3.6vw, 50.4px);
   font-weight: 650;
   letter-spacing: -0.055em;
   line-height: 1.1;
@@ -184,7 +184,7 @@
 .form-intro {
   margin: 12px 0 34px;
   color: var(--login-muted);
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .login-form {
@@ -195,7 +195,7 @@
 .login-form label {
   margin-bottom: 9px;
   color: #493626;
-  font-size: 13px;
+  font-size: 15.6px;
   font-weight: 650;
 }
 
@@ -211,7 +211,7 @@
   background: #fff;
   color: var(--login-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16.8px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -231,7 +231,7 @@
 
 .form-message {
   margin: -3px 0 16px;
-  font-size: 13px;
+  font-size: 15.6px;
   line-height: 1.5;
 }
 
@@ -255,7 +255,7 @@
   color: #fffaf2;
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: 16.8px;
   font-weight: 700;
   transition: background 150ms ease, transform 150ms ease;
 }
@@ -278,7 +278,7 @@
 .login-help {
   margin: 24px 0 0;
   color: var(--login-muted);
-  font-size: 13px;
+  font-size: 15.6px;
   text-align: center;
 }
 
@@ -286,7 +286,7 @@
   margin-top: auto;
   padding-top: 48px;
   color: #9b8d7c;
-  font-size: 11px;
+  font-size: 13.2px;
 }
 
 @media (max-width: 760px) {
@@ -310,11 +310,11 @@
   .showcase-description {
     max-width: 320px;
     margin-top: 14px;
-    font-size: 14px;
+    font-size: 16.8px;
   }
 
   .showcase-footer {
-    font-size: 9px;
+    font-size: 10.8px;
   }
 
   .stadium-art {

@@ -53,30 +53,15 @@ export default function LiveAuction() {
     <main className="live-auction-page">
       <header className="live-auction-header">
         <Link className="live-auction-brand" to="/">
-          <span className="live-auction-brand-mark" aria-hidden="true">C</span>
-          <span><strong>CRICKET AUCTION</strong><small>LIVE BOARD</small></span>
+          <span className="live-auction-brand-mark"><Gavel size={24} strokeWidth={1.8} aria-hidden="true" /></span>
+          <strong>Cricket Auction</strong>
         </Link>
-        <div className={`live-auction-state is-${boardStatus || 'idle'}`}>
-          <span aria-hidden="true" />
-          {boardStatus === 'unavailable'
-            ? 'Data unavailable'
-            : auction.status === 'running'
-              ? 'Live auction'
-              : auction.status === 'paused'
-                ? 'Auction paused'
-              : auction.status === 'completed'
-                ? 'Auction complete'
-                : 'Waiting to start'}
-        </div>
+        <span className="live-auction-header-label">LIVE BOARD</span>
       </header>
 
       <div className="live-auction-content">
         <div className="live-auction-title">
-          <div>
-            <p className="live-auction-eyebrow">CRICKET AUCTION</p>
-            <h1>Live Auction</h1>
-            <p>Follow the current player, bidding team, and every team’s roster and points.</p>
-          </div>
+          <h1>Live Auction</h1>
           <span className={`live-auction-live-badge is-${boardStatus || 'idle'}`}>
             <span aria-hidden="true" />
             {boardStatus === 'running'
@@ -89,16 +74,10 @@ export default function LiveAuction() {
                   ? 'OFFLINE'
                   : 'WAITING'}
           </span>
+          <p>Follow the current player, bidding team, and every team’s roster and points.</p>
         </div>
 
         {errorMessage && <p className="live-auction-error" role="alert">{errorMessage}</p>}
-
-        <section className="live-auction-stats" aria-label="Auction progress">
-          <article><UsersRound size={18} aria-hidden="true" /><span>Players remaining</span><strong>{overview ? remainingCount : '—'}</strong></article>
-          <article><CircleDollarSign size={18} aria-hidden="true" /><span>Sold</span><strong>{overview ? soldCount : '—'}</strong></article>
-          <article><Gavel size={18} aria-hidden="true" /><span>Unsold</span><strong>{overview ? unsoldCount : '—'}</strong></article>
-          <article><UsersRound size={18} aria-hidden="true" /><span>Teams</span><strong>{overview ? teams.length : '—'}</strong></article>
-        </section>
 
         <section className="live-auction-main" aria-label="Current player and bid">
           <div className="live-auction-player">
@@ -135,12 +114,37 @@ export default function LiveAuction() {
           </div>
           <div className="live-auction-bid">
             <p className="live-auction-eyebrow">CURRENT BID</p>
-            <strong aria-live="polite">{isActive ? formatPoints(auction.currentBidPoints) : '—'}</strong>
-            <span>Leading team</span>
-            <b>{leadingTeam?.teamName || (isActive ? 'No bids yet' : '—')}</b>
+            <strong aria-live="polite">
+              {isActive ? Number(auction.currentBidPoints || 0).toLocaleString() : '—'}
+              {isActive && <small> pts</small>}
+            </strong>
+            <div className="live-auction-leading-team">
+              <span>Leading team</span>
+              <b>{leadingTeam?.teamName || (isActive ? 'No bids yet' : '—')}</b>
+            </div>
+            {leadingTeam && <small className="live-auction-leading-purse">{formatPoints(leadingTeam.remainingPoints)} remaining</small>}
             {auction.status === 'running' && <small>Next bid increases by 100 points.</small>}
             {auction.status === 'paused' && <small>The auction is paused; bidding will resume when the admin restarts it.</small>}
           </div>
+        </section>
+
+        <section className="live-auction-stats" aria-label="Auction progress">
+          <article>
+            <span className="live-auction-stat-icon is-remaining"><UsersRound size={18} aria-hidden="true" /></span>
+            <div><span>Players remaining</span><strong>{overview ? remainingCount : '—'}</strong></div>
+          </article>
+          <article>
+            <span className="live-auction-stat-icon is-sold"><CircleDollarSign size={18} aria-hidden="true" /></span>
+            <div><span>Players sold</span><strong>{overview ? soldCount : '—'}</strong></div>
+          </article>
+          <article>
+            <span className="live-auction-stat-icon is-unsold"><Gavel size={18} aria-hidden="true" /></span>
+            <div><span>Players unsold</span><strong>{overview ? unsoldCount : '—'}</strong></div>
+          </article>
+          <article>
+            <span className="live-auction-stat-icon is-teams"><UsersRound size={18} aria-hidden="true" /></span>
+            <div><span>Teams</span><strong>{overview ? teams.length : '—'}</strong></div>
+          </article>
         </section>
 
         <div className="live-auction-lower">
@@ -150,14 +154,31 @@ export default function LiveAuction() {
               <span>{overview ? upcomingPlayers.length : '—'}</span>
             </div>
             {upcomingPlayers.length > 0 ? (
-              <ol className="live-auction-upcoming">
-                {upcomingPlayers.slice(0, 6).map((player) => (
-                  <li key={player.id}>
-                    <span>{player.name?.slice(0, 1).toUpperCase()}</span>
-                    <div><strong>{player.name}</strong><small>{player.playerType || 'Player'} · {formatPoints(player.basePoints ?? 500)}</small></div>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <div className="live-auction-upcoming-wrap">
+                  <table className="live-auction-upcoming-table">
+                    <thead>
+                      <tr><th scope="col">Player</th><th scope="col">Base points</th></tr>
+                    </thead>
+                    <tbody>
+                      {upcomingPlayers.slice(0, 2).map((player) => (
+                        <tr key={player.id}>
+                          <td>
+                            <div className="live-auction-upcoming-person">
+                              <span>{player.name?.slice(0, 1).toUpperCase()}</span>
+                              <div><strong>{player.name}</strong><small>{player.playerType || 'Player'}</small></div>
+                            </div>
+                          </td>
+                          <td><strong className="live-auction-upcoming-points">{formatPoints(player.basePoints ?? 500)}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="live-auction-panel-footer">
+                  Showing {Math.min(2, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
+                </p>
+              </>
             ) : (
               <p className="live-auction-empty">{errorMessage && !overview
                 ? 'Player queue is unavailable.'
@@ -173,41 +194,61 @@ export default function LiveAuction() {
               <span>{overview ? teams.length : '—'}</span>
             </div>
             {teams.length > 0 ? (
-              <div className="live-auction-team-grid">
-                {teams.map((team) => {
-                  const rosterNames = (team.rosterPlayerIds || [])
-                    .map((playerId) => playersById.get(playerId)?.name)
-                    .filter(Boolean)
-                  const rosterCount = Number(team.rosterCount || 0)
-                  const maxRosterSize = Number(team.maxRosterSize || 10)
-                  const minRosterSize = Number(team.minRosterSize || 8)
-                  return (
-                    <article className={`live-auction-team-card${team.id === auction.currentTeamId ? ' is-leading' : ''}`} key={team.id}>
-                      <div className="live-auction-team-card-heading">
-                        <div>
-                          {team.photoUrl && <img src={team.photoUrl} alt="" />}
-                          <strong>{team.teamName}</strong>
-                        </div>
-                        {team.id === auction.currentTeamId && <span>LEADING</span>}
-                      </div>
-                      <strong className="live-auction-team-points">{formatPoints(team.remainingPoints)} <small>remaining</small></strong>
-                      <div className="live-auction-roster-line">
-                        <span>Roster</span>
-                        <strong>{rosterCount}/{maxRosterSize}</strong>
-                        <div className="live-auction-roster-track" aria-label={`${rosterCount} of ${maxRosterSize} roster places filled`}>
-                          <span style={{ width: `${Math.min(100, (rosterCount / maxRosterSize) * 100)}%` }} />
-                        </div>
-                      </div>
-                      <p className="live-auction-roster-names">{rosterNames.length > 0 ? rosterNames.join(', ') : 'No players assigned yet'}</p>
-                      <small className="live-auction-min-roster">
-                        {Math.max(0, minRosterSize - rosterCount) === 0
-                          ? 'Minimum roster reached'
-                          : `${Math.max(0, minRosterSize - rosterCount)} more to reach minimum`}
-                      </small>
-                    </article>
-                  )
-                })}
-              </div>
+              <>
+                <div className="live-auction-team-table-wrap">
+                  <table className="live-auction-team-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Team</th>
+                        <th scope="col">Squad</th>
+                        <th scope="col">Purse remaining</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {teams.slice(0, 2).map((team, index) => {
+                        const rosterCount = Number(team.rosterCount || 0)
+                        const maxRosterSize = Number(team.maxRosterSize || 10)
+                        const minRosterSize = Number(team.minRosterSize || 8)
+                        return (
+                          <tr className={team.id === auction.currentTeamId ? 'is-leading' : ''} key={team.id}>
+                            <td>
+                              <div className="live-auction-team-name">
+                                <span className="live-auction-team-rank">{String(index + 1).padStart(2, '0')}</span>
+                                {team.photoUrl
+                                  ? <img src={team.photoUrl} alt="" />
+                                  : <span className="live-auction-team-logo-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
+                                <strong>{team.teamName}</strong>
+                                {team.id === auction.currentTeamId && <span className="live-auction-leading-tag">Leading</span>}
+                              </div>
+                            </td>
+                            <td>
+                              <div className="live-auction-team-squad">
+                                <strong>{rosterCount}/{maxRosterSize} players</strong>
+                                <div
+                                  className="live-auction-roster-track"
+                                  role="img"
+                                  aria-label={`${rosterCount} of ${maxRosterSize} roster places filled`}
+                                >
+                                  <span style={{ width: `${Math.min(100, (rosterCount / maxRosterSize) * 100)}%` }} />
+                                </div>
+                                <small className={rosterCount >= minRosterSize ? 'is-ready' : ''}>
+                                  {rosterCount >= minRosterSize
+                                    ? 'Minimum met'
+                                    : `${Math.max(0, minRosterSize - rosterCount)} more to minimum`}
+                                </small>
+                              </div>
+                            </td>
+                            <td><strong className="live-auction-team-purse">{formatPoints(team.remainingPoints)}</strong></td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="live-auction-panel-footer">
+                  Showing {Math.min(2, teams.length)} of {teams.length} teams
+                </p>
+              </>
             ) : (
               <p className="live-auction-empty">{errorMessage && !overview
                 ? 'Team data is unavailable.'

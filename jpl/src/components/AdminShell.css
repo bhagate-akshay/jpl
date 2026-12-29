@@ -40,7 +40,7 @@
   border-radius: 12px;
   background: #fff0d0;
   color: #984918;
-  font-size: 17px;
+  font-size: 20.4px;
   font-weight: 800;
 }
 
@@ -51,14 +51,14 @@
 
 .admin-sidebar-brand-copy strong {
   color: #9a4b1d;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.12em;
 }
 
 .admin-sidebar-brand-copy small {
   color: #a69784;
-  font-size: 9px;
+  font-size: 10.8px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -66,7 +66,7 @@
 .admin-sidebar-section-title {
   margin: 36px 10px 10px;
   color: #a89a88;
-  font-size: 9px;
+  font-size: 10.8px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -88,7 +88,7 @@
   padding: 0 12px;
   border-radius: 9px;
   color: #786958;
-  font-size: 12px;
+  font-size: 14.4px;
   font-weight: 600;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease;
@@ -125,7 +125,7 @@
   border-radius: 5px;
   background: #f5f1ea;
   color: #9b8c79;
-  font-size: 8px;
+  font-size: 9.6px;
   font-weight: 800;
   letter-spacing: 0.05em;
 }
@@ -148,18 +148,18 @@
   border-radius: 8px;
   background: #f8e7ca;
   color: #984918;
-  font-size: 9px;
+  font-size: 10.8px;
   font-weight: 850;
 }
 
 .admin-sidebar-footer strong {
   color: #55422e;
-  font-size: 11px;
+  font-size: 13.2px;
 }
 
 .admin-sidebar-footer p {
   color: #8b7d6c;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -194,7 +194,7 @@
 .admin-topbar-context {
   gap: 9px;
   color: #8c4d23;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -216,7 +216,7 @@
 .admin-topbar-account {
   gap: 11px;
   color: #756755;
-  font-size: 11px;
+  font-size: 13.2px;
 }
 
 .admin-topbar-user {
@@ -235,7 +235,7 @@
   border-radius: 50%;
   background: #fff3df;
   color: #984918;
-  font-size: 11px;
+  font-size: 13.2px;
   font-weight: 800;
 }
 
@@ -251,7 +251,7 @@
   color: #8e4a20;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -277,7 +277,7 @@
   border-radius: 9px;
   background: #fff5f2;
   color: #963c32;
-  font-size: 12px;
+  font-size: 14.4px;
 }
 
 .admin-shell-content {
@@ -309,7 +309,7 @@
     width: 31px;
     height: 31px;
     border-radius: 9px;
-    font-size: 14px;
+    font-size: 16.8px;
   }
 
   .admin-sidebar-section-title,
@@ -335,7 +335,7 @@
     flex: 0 0 auto;
     gap: 7px;
     padding: 0 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .admin-sidebar-link.is-active::before {
@@ -349,7 +349,7 @@
   }
 
   .admin-topbar-context {
-    font-size: 9px;
+    font-size: 10.8px;
   }
 
   .admin-topbar-account {
