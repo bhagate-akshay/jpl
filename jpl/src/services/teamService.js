@@ -12,8 +12,15 @@ import { isTeamDeletable } from '../utils/teamRules'
 const playersCollection = collection(db, 'players')
 const teamsCollection = collection(db, 'teams')
 const privateTeamsCollection = collection(db, 'teamPrivate')
+const auctionReference = doc(db, 'auctions', 'current')
 const TEAM_BUDGET_POINTS = 50000
 const OWNER_PLAYING_FEE = 5000
+
+function ensureAuctionIsNotRunning(auctionSnapshot) {
+  if (auctionSnapshot.exists() && auctionSnapshot.data().status === 'running') {
+    throw new Error('Teams cannot be changed while the auction is running.')
+  }
+}
 
 const formatWriteError = (error) => {
   if (error?.code === 'permission-denied') {
@@ -92,14 +99,16 @@ export async function addTeam(team) {
     }
 
     await runTransaction(db, async (transaction) => {
-      const [existingTeamSnapshot, iconPlayerSnapshot, ownerPlayerSnapshot] = await Promise.all([
+      const [existingTeamSnapshot, iconPlayerSnapshot, ownerPlayerSnapshot, auctionSnapshot] = await Promise.all([
         transaction.get(teamReference),
         transaction.get(iconPlayerReference),
         ownerPlayerReference
           ? transaction.get(ownerPlayerReference)
           : Promise.resolve(null),
+        transaction.get(auctionReference),
       ])
 
+      ensureAuctionIsNotRunning(auctionSnapshot)
       if (existingTeamSnapshot.exists()) {
         throw new Error(`A team named "${team.teamName}" already exists.`)
       }
@@ -216,7 +225,11 @@ export async function updateTeam(teamId, team) {
     }
 
     await runTransaction(db, async (transaction) => {
-      const teamSnapshot = await transaction.get(teamReference)
+      const [teamSnapshot, auctionSnapshot] = await Promise.all([
+        transaction.get(teamReference),
+        transaction.get(auctionReference),
+      ])
+      ensureAuctionIsNotRunning(auctionSnapshot)
       if (!teamSnapshot.exists()) {
         throw new Error('This team no longer exists. Refresh the list and try again.')
       }
@@ -446,7 +459,11 @@ export async function deleteTeam(teamId) {
 
   try {
     await runTransaction(db, async (transaction) => {
-      const teamSnapshot = await transaction.get(teamReference)
+      const [teamSnapshot, auctionSnapshot] = await Promise.all([
+        transaction.get(teamReference),
+        transaction.get(auctionReference),
+      ])
+      ensureAuctionIsNotRunning(auctionSnapshot)
       if (!teamSnapshot.exists()) {
         throw new Error('This team no longer exists. Refresh the list and try again.')
       }

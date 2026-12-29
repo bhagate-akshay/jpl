@@ -1,8 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AdminRoute from './components/AdminRoute'
 import AdminDashboard from './pages/admin/AdminDashboard'
+import AuctionControl from './pages/admin/AuctionControl'
 import PlayerForm from './pages/admin/PlayerForm'
 import TeamForm from './pages/admin/TeamForm'
+import LiveAuction from './pages/auction/LiveAuction'
 import Login from './pages/Login'
 
 function App() {
@@ -23,6 +25,11 @@ function App() {
           path="/admin/teams"
           element={<AdminRoute><TeamForm /></AdminRoute>}
         />
+        <Route
+          path="/admin/auction"
+          element={<AdminRoute><AuctionControl /></AdminRoute>}
+        />
+        <Route path="/auction/live" element={<LiveAuction />} />
         <Route path="/admin/players/upload" element={<Navigate to="/admin/players" replace />} />
         <Route path="/admin/teams/upload" element={<Navigate to="/admin/teams" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

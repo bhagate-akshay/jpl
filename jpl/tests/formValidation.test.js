@@ -9,6 +9,12 @@ import {
 } from '../src/utils/importValidation.js'
 import { isPlayerDeletable } from '../src/utils/playerRules.js'
 import { isTeamDeletable } from '../src/utils/teamRules.js'
+import {
+  canTeamPlaceAuctionBid,
+  getNextAuctionBid,
+  getTeamAuctionResetState,
+  isAvailableAuctionPlayer,
+} from '../src/utils/auctionRules.js'
 
 test('normalized names produce stable, slash-safe Firestore document IDs', () => {
   const normalizedName = normalizeName('Kolhapur/Kings')
@@ -171,4 +177,60 @@ test('team owner player is optional unless the owner participates', () => {
   const ownerPlaying = validateTeamForm({ ...values, ownerPlays: true }, [iconPlayer])
   assert.equal(ownerPlaying.value, null)
   assert.match(ownerPlaying.errors.ownerPlayerId, /Choose an available player/)
+})
+
+test('auction bids start at 500 and increase by 100 within team limits', () => {
+  assert.equal(getNextAuctionBid({ currentTeamId: null, currentBidPoints: 500 }), 500)
+  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 900 }), 1000)
+
+  const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 1000 }
+  assert.equal(canTeamPlaceAuctionBid(team, 1000), true)
+  assert.equal(canTeamPlaceAuctionBid(team, 1001), false)
+  assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 10 }, 500), false)
+})
+
+test('auction reset restores team rosters and budgets without losing owner assignments', () => {
+  const resetState = getTeamAuctionResetState({
+    budgetPoints: 50000,
+    ownerFeePoints: 5000,
+    ownerPlays: true,
+    ownerPlayerId: 'owner-1',
+    iconPlayerId: 'icon-1',
+    spentPoints: 2500,
+    remainingPoints: 42500,
+    rosterPlayerIds: ['icon-1', 'owner-1', 'sold-1'],
+    rosterCount: 3,
+  })
+
+  assert.deepEqual(resetState, {
+    spentPoints: 0,
+    remainingPoints: 45000,
+    rosterPlayerIds: ['icon-1', 'owner-1'],
+    rosterCount: 2,
+  })
+  assert.deepEqual(
+    getTeamAuctionResetState({
+      iconPlayerId: 'icon-2',
+      ownerPlays: false,
+      ownerPlayerId: null,
+    }).rosterPlayerIds,
+    ['icon-2'],
+  )
+  const legacyOwner = getTeamAuctionResetState({
+    iconPlayerId: 'icon-3',
+    ownerPlays: true,
+    ownerFeePoints: 5000,
+  })
+  assert.deepEqual(legacyOwner.rosterPlayerIds, ['icon-3'])
+  assert.equal(legacyOwner.rosterCount, 2)
+})
+
+test('auction eligibility excludes assigned and reserved players', () => {
+  assert.equal(isAvailableAuctionPlayer({ status: 'available' }), true)
+  assert.equal(isAvailableAuctionPlayer({ status: 'sold' }), false)
+  assert.equal(isAvailableAuctionPlayer({
+    status: 'available',
+    isTeamOwner: true,
+    ownerTeamId: 'team-1',
+  }), false)
 })

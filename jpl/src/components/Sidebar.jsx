@@ -11,10 +11,10 @@ const navigation = [
   { label: 'Overview', to: '/admin/dashboard', Icon: LayoutDashboard },
   { label: 'Players', to: '/admin/players', Icon: UsersRound },
   { label: 'Teams', to: '/admin/teams', Icon: Shield },
+  { label: 'Auction control', to: '/admin/auction', Icon: Gavel },
 ]
 
 const comingSoon = [
-  { label: 'Auction control', Icon: Gavel },
   { label: 'Reports', Icon: BarChart3 },
 ]
 
