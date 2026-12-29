@@ -1,1 +1,15 @@
-export {}
+import { getAnalytics } from 'firebase/analytics'
+import { initializeApp } from 'firebase/app'
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyBTFWPQn2GpEOzue0WawkbXiEF8M91Rq0I',
+  authDomain: 'cricket-auction-app-fbe99.firebaseapp.com',
+  projectId: 'cricket-auction-app-fbe99',
+  storageBucket: 'cricket-auction-app-fbe99.firebasestorage.app',
+  messagingSenderId: '657027003273',
+  appId: '1:657027003273:web:b8182e93a80063fafde758',
+  measurementId: 'G-1VFB5CWQHP',
+}
+
+export const app = initializeApp(firebaseConfig)
+export const analytics = getAnalytics(app)
