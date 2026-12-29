@@ -24,6 +24,7 @@ import {
   subscribeAuctionOverview,
 } from '../../services/auctionService'
 import { canTeamPlaceAuctionBid, getNextAuctionBid } from '../../utils/auctionRules'
+import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './AuctionControl.css'
 
 const EMPTY_LIST = []
@@ -62,6 +63,9 @@ export default function AuctionControl() {
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players])
   const teamsById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams])
   const currentPlayer = playersById.get(auction.currentPlayerId)
+  const currentPlayerType = currentPlayer
+    ? getPlayerTypePresentation(currentPlayer.playerType)
+    : null
   const currentTeam = teamsById.get(auction.currentTeamId)
   const isRunning = auction.status === 'running'
   const isPaused = auction.status === 'paused'
@@ -210,7 +214,7 @@ export default function AuctionControl() {
                     ? 'Add at least one team before starting the auction.'
                     : availablePlayers.length === 0
                       ? 'Add available players before starting the auction.'
-                      : `${availablePlayers.length} available players will enter the auction. The opening bid is 500 points, with 100-point increments.`}
+                        : `${availablePlayers.length} available players · opening bid 500 pts · +100 pts per bid.`}
                 </p>
               </div>
             </div>
@@ -269,7 +273,12 @@ export default function AuctionControl() {
                   : <span className="auction-player-placeholder">{currentPlayer.name?.slice(0, 1).toUpperCase()}</span>}
                 <div>
                   <h3>{currentPlayer.name}</h3>
-                  <p>{currentPlayer.playerType || 'Player'} <span aria-hidden="true">·</span> Age {currentPlayer.age ?? '—'}</p>
+                  <div className="auction-current-player-meta">
+                    <span className={`auction-player-type is-${currentPlayerType.variant}`}>
+                      {currentPlayerType.label}
+                    </span>
+                    <span className="auction-player-age">Age {currentPlayer.age ?? '—'}</span>
+                  </div>
                   <span className="auction-player-base">Opening bid {formatPoints(currentPlayer.basePoints ?? 500)}</span>
                 </div>
               </div>

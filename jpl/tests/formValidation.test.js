@@ -9,12 +9,28 @@ import {
 } from '../src/utils/importValidation.js'
 import { isPlayerDeletable } from '../src/utils/playerRules.js'
 import { isTeamDeletable } from '../src/utils/teamRules.js'
+import { getPlayerTypePresentation } from '../src/utils/playerTypePresentation.js'
 import {
   canTeamPlaceAuctionBid,
   getNextAuctionBid,
   getTeamAuctionResetState,
   isAvailableAuctionPlayer,
 } from '../src/utils/auctionRules.js'
+
+test('player types have readable labels and safe visual variants', () => {
+  assert.deepEqual(getPlayerTypePresentation('allrounder'), {
+    label: 'All-rounder',
+    variant: 'allrounder',
+  })
+  assert.deepEqual(getPlayerTypePresentation(' BOWLER '), {
+    label: 'Bowler',
+    variant: 'bowler',
+  })
+  assert.deepEqual(getPlayerTypePresentation('Wicketkeeper'), {
+    label: 'Wicketkeeper',
+    variant: 'default',
+  })
+})
 
 test('normalized names produce stable, slash-safe Firestore document IDs', () => {
   const normalizedName = normalizeName('Kolhapur/Kings')

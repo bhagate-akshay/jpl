@@ -5,13 +5,8 @@ import AdminShell from '../../components/AdminShell'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { getPublicPlayers } from '../../services/playerService'
 import { getTeams } from '../../services/teamService'
+import { PLAYER_TYPE_LABELS } from '../../utils/playerTypePresentation'
 import './AdminDashboard.css'
-
-const playerTypeLabels = {
-  batsman: 'Batsman',
-  bowler: 'Bowler',
-  allrounder: 'All-rounder',
-}
 
 function getStatusLabel(player) {
   if (player.status === 'icon' || player.isIconPlayer) return 'Icon player'
@@ -178,7 +173,7 @@ export default function AdminDashboard() {
                           <strong>{player.name}</strong>
                         </span>
                       </td>
-                      <td>{playerTypeLabels[player.playerType] || player.playerType || '—'}</td>
+                      <td>{PLAYER_TYPE_LABELS[player.playerType] || player.playerType || '—'}</td>
                       <td>{player.age ?? '—'}</td>
                       <td>{(player.basePoints ?? 500).toLocaleString()} pts</td>
                       <td>

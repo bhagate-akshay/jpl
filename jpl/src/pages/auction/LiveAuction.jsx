@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
+import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './LiveAuction.css'
 
 const EMPTY_LIST = []
@@ -30,6 +31,9 @@ export default function LiveAuction() {
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players])
   const teamsById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams])
   const currentPlayer = playersById.get(auction.currentPlayerId)
+  const currentPlayerType = currentPlayer
+    ? getPlayerTypePresentation(currentPlayer.playerType)
+    : null
   const leadingTeam = teamsById.get(auction.currentTeamId)
   const isActive = auction.status === 'running' || auction.status === 'paused'
   const upcomingPlayers = (auction.remainingPlayerIds || [])
@@ -106,7 +110,12 @@ export default function LiveAuction() {
                   : <span className="live-auction-player-placeholder">{currentPlayer.name?.slice(0, 1).toUpperCase()}</span>}
                 <div>
                   <h2>{currentPlayer.name}</h2>
-                  <p>{currentPlayer.playerType || 'Player'} <span aria-hidden="true">·</span> Age {currentPlayer.age ?? '—'}</p>
+                  <div className="live-auction-player-meta">
+                    <span className={`live-auction-player-type is-${currentPlayerType.variant}`}>
+                      {currentPlayerType.label}
+                    </span>
+                    <span className="live-auction-player-age">Age {currentPlayer.age ?? '—'}</span>
+                  </div>
                   <span className="live-auction-base-bid">Base {formatPoints(currentPlayer.basePoints ?? 500)}</span>
                 </div>
               </div>

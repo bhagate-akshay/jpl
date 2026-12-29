@@ -252,11 +252,54 @@
   letter-spacing: -0.04em;
 }
 
-.live-auction-player-content p {
-  margin: 7px 0 14px;
+.live-auction-player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: 8px 0 14px;
+}
+
+.live-auction-player-type {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 4px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13.2px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.live-auction-player-type.is-batsman {
+  border-color: #f0d6b2;
+  background: #fff1dc;
+  color: #92501f;
+}
+
+.live-auction-player-type.is-bowler {
+  border-color: #d6e3f0;
+  background: #eef4fb;
+  color: #426385;
+}
+
+.live-auction-player-type.is-allrounder {
+  border-color: #d8e5cb;
+  background: #eff5e9;
+  color: #567541;
+}
+
+.live-auction-player-type.is-default {
+  border-color: #e5d9c8;
+  background: #f4f0e9;
+  color: #756755;
+}
+
+.live-auction-player-age {
   color: #847563;
-  font-size: 12px;
-  text-transform: capitalize;
+  font-size: 13.2px;
+  font-weight: 650;
 }
 
 .live-auction-base-bid {
