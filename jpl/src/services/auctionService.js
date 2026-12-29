@@ -9,9 +9,13 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import {
+  AUCTION_MAX_ROSTER_SIZE,
+  AUCTION_MIN_ROSTER_SIZE,
+  AUCTION_MINIMUM_PLAYER_BASE_POINTS,
   AUCTION_OPENING_BID_POINTS,
   canTeamPlaceAuctionBid,
-  getTeamBudgetUpdateState,
+  getRosterReservePoints,
+  getTeamAuctionPolicyUpdateState,
   getTeamAuctionResetState,
   getNextAuctionBid,
   isAvailableAuctionPlayer,
@@ -121,7 +125,7 @@ export async function applyAuctionPointUpdates() {
       const teamUpdates = teamSnapshots
         .map((snapshot, index) => ({
           reference: teamReferences[index],
-          state: getTeamBudgetUpdateState(snapshot.data()),
+          state: getTeamAuctionPolicyUpdateState(snapshot.data()),
           currentTeam: snapshot.data(),
         }))
         .filter(({ state, currentTeam }) =>
@@ -470,8 +474,17 @@ export async function placeAuctionBid(teamId) {
       const team = teamSnapshot.data()
       const nextBidPoints = getNextAuctionBid(auction)
       if (!canTeamPlaceAuctionBid(team, nextBidPoints)) {
-        if (Number(team.rosterCount) >= Number(team.maxRosterSize ?? 10)) {
-          throw new Error('This team has reached its 10-player roster limit.')
+        if (Number(team.rosterCount) >= AUCTION_MAX_ROSTER_SIZE) {
+          throw new Error(`This team has reached its ${AUCTION_MAX_ROSTER_SIZE}-player roster limit.`)
+        }
+        const reservePoints = getRosterReservePoints(team)
+        if (
+          reservePoints > 0 &&
+          Number(team.remainingPoints) < nextBidPoints + reservePoints
+        ) {
+          throw new Error(
+            `This bid requires ${(nextBidPoints + reservePoints).toLocaleString()} points: the bid plus ${reservePoints.toLocaleString()} reserved at ${AUCTION_MINIMUM_PLAYER_BASE_POINTS.toLocaleString()} per player to reach the ${AUCTION_MIN_ROSTER_SIZE}-player minimum.`,
+          )
         }
         throw new Error('This team does not have enough points for the next bid.')
       }

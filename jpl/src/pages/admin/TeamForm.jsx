@@ -4,7 +4,12 @@ import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addTeam, deleteTeam, getAvailableTeamPlayers, getTeams, updateTeam } from '../../services/teamService'
 import { normalizePhotoPath, resolvePhotoUrl, validateTeamForm } from '../../utils/importValidation'
-import { AUCTION_OWNER_FEE_POINTS, AUCTION_TEAM_BUDGET_POINTS } from '../../utils/auctionRules'
+import {
+  AUCTION_MAX_ROSTER_SIZE,
+  AUCTION_MIN_ROSTER_SIZE,
+  AUCTION_OWNER_FEE_POINTS,
+  AUCTION_TEAM_BUDGET_POINTS,
+} from '../../utils/auctionRules'
 import { isTeamDeletable } from '../../utils/teamRules'
 
 const initialValues = {
@@ -291,10 +296,10 @@ export default function TeamForm() {
           <div className="admin-rule-summary" aria-label="Team budget and roster summary">
             <div className="admin-rule-summary-item"><span>Starting budget</span><strong>{AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points</strong></div>
             <div className="admin-rule-summary-item"><span>Owner fee</span><strong>{values.ownerPlays ? `${AUCTION_OWNER_FEE_POINTS.toLocaleString()} points` : 'No fee'}</strong></div>
-            <div className="admin-rule-summary-item"><span>Initial roster</span><strong>{values.ownerPlays ? '2' : '1'} of 10 slots</strong></div>
+            <div className="admin-rule-summary-item"><span>Initial roster</span><strong>{values.ownerPlays ? '2' : '1'} of {AUCTION_MAX_ROSTER_SIZE} slots</strong></div>
           </div>
           <p className="admin-team-rules-note">
-            A selected owner player is reserved from the auction. They count toward the 8–10 player roster only when participation is enabled. The icon player is assigned free.
+            A selected owner player is reserved from the auction. They count toward the {AUCTION_MIN_ROSTER_SIZE}–{AUCTION_MAX_ROSTER_SIZE} player roster only when participation is enabled. The icon player is assigned free.
           </p>
         </div>
         <div className="admin-form-submit-row">
@@ -353,7 +358,7 @@ export default function TeamForm() {
                     <td>{team.ownerName}</td>
                     <td>{team.iconPlayerName}</td>
                     <td>{team.ownerPlays ? `Yes (${AUCTION_OWNER_FEE_POINTS.toLocaleString()} pts)` : 'No'}</td>
-                    <td>{team.rosterCount} / 10</td>
+                    <td>{team.rosterCount} / {AUCTION_MAX_ROSTER_SIZE}</td>
                     <td>{team.remainingPoints?.toLocaleString() ?? '—'} pts</td>
                     <td>
                       <div className="admin-table-actions">

@@ -13,8 +13,8 @@ import { getPlayerTypePresentation } from '../src/utils/playerTypePresentation.j
 import {
   canTeamPlaceAuctionBid,
   getNextAuctionBid,
+  getTeamAuctionPolicyUpdateState,
   getTeamAuctionResetState,
-  getTeamBudgetUpdateState,
   isAvailableAuctionPlayer,
 } from '../src/utils/auctionRules.js'
 
@@ -203,7 +203,15 @@ test('auction bids start at 1000 and increase by 1000 within team limits', () =>
   const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 2000 }
   assert.equal(canTeamPlaceAuctionBid(team, 2000), true)
   assert.equal(canTeamPlaceAuctionBid(team, 2001), false)
-  assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 10 }, 1000), false)
+  assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 9 }, 1000), false)
+})
+
+test('auction bids reserve minimum-base funds for the remaining roster slots', () => {
+  const team = { rosterCount: 2, remainingPoints: 60000 }
+
+  assert.equal(canTeamPlaceAuctionBid(team, 55000), true)
+  assert.equal(canTeamPlaceAuctionBid(team, 55001), false)
+  assert.equal(canTeamPlaceAuctionBid({ ...team, remainingPoints: 5999 }, 1000), false)
 })
 
 test('auction reset restores team rosters and budgets without losing owner assignments', () => {
@@ -242,8 +250,8 @@ test('auction reset restores team rosters and budgets without losing owner assig
   assert.equal(legacyOwner.remainingPoints, 60000)
 })
 
-test('team budget update preserves spending and applies the new owner fee', () => {
-  assert.deepEqual(getTeamBudgetUpdateState({
+test('team policy update preserves spending, owner fee, and roster rules', () => {
+  assert.deepEqual(getTeamAuctionPolicyUpdateState({
     ownerPlays: true,
     spentPoints: 2500,
     remainingPoints: 42500,
@@ -251,9 +259,11 @@ test('team budget update preserves spending and applies the new owner fee', () =
     budgetPoints: 70000,
     ownerFeePoints: 10000,
     remainingPoints: 57500,
+    minRosterSize: 8,
+    maxRosterSize: 9,
   })
 
-  assert.deepEqual(getTeamBudgetUpdateState({
+  assert.deepEqual(getTeamAuctionPolicyUpdateState({
     ownerPlays: false,
     spentPoints: 2500,
     remainingPoints: 47500,
@@ -261,9 +271,11 @@ test('team budget update preserves spending and applies the new owner fee', () =
     budgetPoints: 70000,
     ownerFeePoints: 0,
     remainingPoints: 67500,
+    minRosterSize: 8,
+    maxRosterSize: 9,
   })
 
-  assert.equal(getTeamBudgetUpdateState({
+  assert.equal(getTeamAuctionPolicyUpdateState({
     ownerPlays: true,
     budgetPoints: 50000,
     ownerFeePoints: 5000,
@@ -271,7 +283,7 @@ test('team budget update preserves spending and applies the new owner fee', () =
   }).remainingPoints, 57500)
 
   assert.throws(
-    () => getTeamBudgetUpdateState({ ownerPlays: true, spentPoints: 70000 }),
+    () => getTeamAuctionPolicyUpdateState({ ownerPlays: true, spentPoints: 70000 }),
     /existing spending exceeds the new budget/,
   )
 })

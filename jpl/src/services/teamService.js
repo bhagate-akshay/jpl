@@ -8,6 +8,8 @@ import {
 import { auth, db } from './firebase'
 import { nameDocumentId, normalizeName } from '../utils/importValidation'
 import {
+  AUCTION_MAX_ROSTER_SIZE,
+  AUCTION_MIN_ROSTER_SIZE,
   AUCTION_OWNER_FEE_POINTS,
   AUCTION_TEAM_BUDGET_POINTS,
 } from '../utils/auctionRules'
@@ -163,8 +165,8 @@ export async function addTeam(team) {
           ? [team.iconPlayerId, ownerPlayerId]
           : [team.iconPlayerId],
         rosterCount: 1 + (team.ownerPlays ? 1 : 0),
-        minRosterSize: 8,
-        maxRosterSize: 10,
+        minRosterSize: AUCTION_MIN_ROSTER_SIZE,
+        maxRosterSize: AUCTION_MAX_ROSTER_SIZE,
         createdAt: serverTimestamp(),
       })
       if (team.ownerEmail) {
@@ -391,6 +393,8 @@ export async function updateTeam(teamId, team) {
         remainingPoints,
         rosterPlayerIds,
         rosterCount: rosterPlayerIds.length,
+        minRosterSize: AUCTION_MIN_ROSTER_SIZE,
+        maxRosterSize: AUCTION_MAX_ROSTER_SIZE,
         updatedAt: serverTimestamp(),
       })
 

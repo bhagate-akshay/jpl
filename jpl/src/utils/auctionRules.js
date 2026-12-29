@@ -1,7 +1,10 @@
 export const AUCTION_OPENING_BID_POINTS = 1000
 export const AUCTION_BID_INCREMENT_POINTS = 1000
+export const AUCTION_MINIMUM_PLAYER_BASE_POINTS = AUCTION_OPENING_BID_POINTS
 export const AUCTION_TEAM_BUDGET_POINTS = 70000
 export const AUCTION_OWNER_FEE_POINTS = 10000
+export const AUCTION_MIN_ROSTER_SIZE = 8
+export const AUCTION_MAX_ROSTER_SIZE = 9
 
 export function getNextAuctionBid(auction) {
   return auction.currentTeamId
@@ -11,14 +14,21 @@ export function getNextAuctionBid(auction) {
 
 export function canTeamPlaceAuctionBid(team, bidPoints) {
   const rosterCount = Number(team.rosterCount)
-  const maxRosterSize = Number(team.maxRosterSize ?? 10)
   const remainingPoints = Number(team.remainingPoints)
+  const bid = Number(bidPoints)
+  const reservePoints = getRosterReservePoints(team, rosterCount + 1)
 
   return Number.isFinite(rosterCount) &&
-    Number.isFinite(maxRosterSize) &&
     Number.isFinite(remainingPoints) &&
-    rosterCount < maxRosterSize &&
-    remainingPoints >= bidPoints
+    Number.isFinite(bid) &&
+    Number.isFinite(reservePoints) &&
+    rosterCount < AUCTION_MAX_ROSTER_SIZE &&
+    remainingPoints >= bid + reservePoints
+}
+
+export function getRosterReservePoints(team, rosterCountAfterBid = Number(team.rosterCount) + 1) {
+  const playersNeededAfterBid = Math.max(0, AUCTION_MIN_ROSTER_SIZE - rosterCountAfterBid)
+  return playersNeededAfterBid * AUCTION_MINIMUM_PLAYER_BASE_POINTS
 }
 
 export function isAvailableAuctionPlayer(player) {
@@ -59,7 +69,7 @@ export function getTeamAuctionResetState(team) {
   }
 }
 
-export function getTeamBudgetUpdateState(team) {
+export function getTeamAuctionPolicyUpdateState(team) {
   if (team.spentPoints == null && team.ownerPlays && team.ownerFeePoints == null) {
     throw new Error('Cannot update team budget: existing owner-fee data is missing.')
   }
@@ -78,5 +88,7 @@ export function getTeamBudgetUpdateState(team) {
     budgetPoints: AUCTION_TEAM_BUDGET_POINTS,
     ownerFeePoints,
     remainingPoints,
+    minRosterSize: AUCTION_MIN_ROSTER_SIZE,
+    maxRosterSize: AUCTION_MAX_ROSTER_SIZE,
   }
 }

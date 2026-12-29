@@ -29,10 +29,14 @@ import {
 } from '../../services/auctionService'
 import {
   AUCTION_BID_INCREMENT_POINTS,
+  AUCTION_MAX_ROSTER_SIZE,
+  AUCTION_MIN_ROSTER_SIZE,
+  AUCTION_MINIMUM_PLAYER_BASE_POINTS,
   AUCTION_OPENING_BID_POINTS,
   AUCTION_OWNER_FEE_POINTS,
   AUCTION_TEAM_BUDGET_POINTS,
   canTeamPlaceAuctionBid,
+  getRosterReservePoints,
   getNextAuctionBid,
 } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
@@ -162,13 +166,13 @@ export default function AuctionControl() {
   }
 
   const handleApplyPointUpdates = () => {
-    const confirmation = `Update existing player base values and team budgets? Players will have a ${AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will have ${AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player. Existing spending, rosters, player/team records, and auction progress will be preserved. A current player's opening bid changes only if no team has bid yet.`
+    const confirmation = `Update existing player base values, team budgets, and roster rules? Players will have a ${AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will have ${AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player, and roster limits of ${AUCTION_MIN_ROSTER_SIZE}-${AUCTION_MAX_ROSTER_SIZE} players. Bids must reserve ${AUCTION_MINIMUM_PLAYER_BASE_POINTS.toLocaleString()} points per player needed to reach the minimum. Existing spending, rosters, player/team records, and auction progress will be preserved. A current player's opening bid changes only if no team has bid yet.`
     if (!window.confirm(confirmation)) return
 
     void runAction(
       applyAuctionPointUpdates,
       ({ playersUpdated, teamsUpdated, currentBidUpdated }) =>
-        `Updated ${playersUpdated} player base values and ${teamsUpdated} team budgets${currentBidUpdated ? `; current opening bid set to ${AUCTION_OPENING_BID_POINTS.toLocaleString()}` : ''}. Existing data and auction progress were preserved.`,
+        `Updated ${playersUpdated} player base values and ${teamsUpdated} team policies to ${AUCTION_MIN_ROSTER_SIZE}-${AUCTION_MAX_ROSTER_SIZE} players${currentBidUpdated ? `; current opening bid set to ${AUCTION_OPENING_BID_POINTS.toLocaleString()}` : ''}. Existing data and auction progress were preserved.`,
       'points',
     )
   }
@@ -281,7 +285,7 @@ export default function AuctionControl() {
         {!isLoading && auction.status === 'completed' && (
           <section className="auction-completed-banner" role="status">
             <strong>Auction complete</strong>
-            <span>Review team roster sizes below. Teams need at least 8 players and can have up to 10.</span>
+            <span>Teams need at least {AUCTION_MIN_ROSTER_SIZE} players and can have up to {AUCTION_MAX_ROSTER_SIZE}, including the icon player and participating owner.</span>
           </section>
         )}
 
@@ -376,7 +380,7 @@ export default function AuctionControl() {
                   const eligible = isRunning && eligibleTeams.some((item) => item.id === team.id)
                   const isSelected = selectedTeam?.id === team.id
                   const rosterCount = Number(team.rosterCount || 0)
-                  const maxRosterSize = Number(team.maxRosterSize ?? 10)
+                  const maxRosterSize = AUCTION_MAX_ROSTER_SIZE
                   return (
                     <button
                       className={`auction-team-option${isSelected ? ' is-selected' : ''}`}
@@ -405,10 +409,12 @@ export default function AuctionControl() {
                 {teamSearchTerm.trim() ? 'No teams match your search.' : 'Add a team before starting the auction.'}
               </p>
             )}
-            {isRunning && !selectedTeam && (
+            {isRunning && (
               <p className="auction-team-picker-hint">
                 <Info size={12} aria-hidden="true" />
-                Select a team to enable the next bid.
+                {selectedTeam
+                  ? `The next bid must leave ${formatPoints(getRosterReservePoints(selectedTeam))} reserved to reach the ${AUCTION_MIN_ROSTER_SIZE}-player minimum.`
+                  : `Select a team to enable the next bid. Keep ${AUCTION_MINIMUM_PLAYER_BASE_POINTS.toLocaleString()} points for each player needed to reach ${AUCTION_MIN_ROSTER_SIZE}.`}
               </p>
             )}
           </section>
@@ -535,7 +541,7 @@ export default function AuctionControl() {
                   <tbody>
                     {teams.map((team, index) => {
                       const rosterNames = getRosterNames(team, playersById)
-                      const maxRosterSize = Number(team.maxRosterSize ?? 10)
+                      const maxRosterSize = AUCTION_MAX_ROSTER_SIZE
                       const rosterCount = Number(team.rosterCount ?? rosterNames.length)
                       return (
                         <tr key={team.id}>

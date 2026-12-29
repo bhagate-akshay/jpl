@@ -2,7 +2,12 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
-import { AUCTION_BID_INCREMENT_POINTS, AUCTION_OPENING_BID_POINTS } from '../../utils/auctionRules'
+import {
+  AUCTION_BID_INCREMENT_POINTS,
+  AUCTION_MAX_ROSTER_SIZE,
+  AUCTION_MIN_ROSTER_SIZE,
+  AUCTION_OPENING_BID_POINTS,
+} from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './LiveAuction.css'
@@ -226,8 +231,8 @@ export default function LiveAuction() {
                     <tbody>
                       {teams.slice(0, showAllTeams ? teams.length : 2).map((team, index) => {
                         const rosterCount = Number(team.rosterCount || 0)
-                        const maxRosterSize = Number(team.maxRosterSize || 10)
-                        const minRosterSize = Number(team.minRosterSize || 8)
+                        const maxRosterSize = AUCTION_MAX_ROSTER_SIZE
+                        const minRosterSize = AUCTION_MIN_ROSTER_SIZE
                         const rosterPlayers = (team.rosterPlayerIds || [])
                           .map((playerId) => playersById.get(playerId))
                           .filter(Boolean)
