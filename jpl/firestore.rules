@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isActiveAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin'];
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /players/{playerId} {
+      allow read: if true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /playerPrivate/{playerId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /teamPrivate/{teamId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

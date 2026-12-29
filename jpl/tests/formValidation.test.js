@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  normalizePhotoPath,
+  validatePlayerForm,
+  validateTeamForm,
+} from '../src/utils/importValidation.js'
+
+const validPlayer = {
+  name: 'Aarav Jain',
+  age: '24',
+  contact: '+91 98765 43210',
+  playerType: 'batsman',
+  tshirtSize: 'L',
+  photoPath: 'aarav.jpg',
+}
+
+test('player form validates required profile fields and fixes opening bid at 500', () => {
+  const result = validatePlayerForm(validPlayer)
+
+  assert.deepEqual(result.errors, {})
+  assert.equal(result.value.name, 'Aarav Jain')
+  assert.equal(result.value.age, 24)
+  assert.equal(result.value.photoUrl, '/assets/players/aarav.jpg')
+  assert.equal(result.value.basePoints, 500)
+})
+
+test('player form rejects invalid age, contact, type, size, and photo path', () => {
+  const result = validatePlayerForm({
+    ...validPlayer,
+    age: '24.5',
+    contact: 'not-a-number',
+    playerType: 'keeper',
+    tshirtSize: 'Huge',
+    photoPath: 'https://example.com/player.jpg',
+  })
+
+  assert.equal(result.value, null)
+  assert.ok(result.errors.age)
+  assert.ok(result.errors.contact)
+  assert.ok(result.errors.playerType)
+  assert.ok(result.errors.tshirtSize)
+  assert.ok(result.errors.photoPath)
+})
+
+test('photo paths accept asset-rooted paths and reject traversal', () => {
+  assert.deepEqual(
+    normalizePhotoPath('public/assets/teams/kings.webp', 'teams'),
+    { value: '/assets/teams/kings.webp' },
+  )
+  assert.ok(normalizePhotoPath('../private.jpg', 'players').error)
+  assert.ok(normalizePhotoPath('assets/players/%2e%2e%2fprivate.jpg', 'players').error)
+})
+
+test('team form resolves an available icon player and preserves owner participation', () => {
+  const availablePlayers = [{
+    id: 'player-1',
+    name: 'Aarav Jain',
+    status: 'available',
+    isIconPlayer: false,
+  }]
+  const result = validateTeamForm({
+    teamName: 'Kolhapur Kings',
+    ownerName: 'Mehul',
+    ownerEmail: 'mehul@example.com',
+    ownerPlays: true,
+    iconPlayerId: 'player-1',
+    photoPath: '/assets/teams/kings.png',
+  }, availablePlayers)
+
+  assert.deepEqual(result.errors, {})
+  assert.equal(result.value.ownerPlays, true)
+  assert.equal(result.value.iconPlayerId, 'player-1')
+  assert.equal(result.value.iconPlayerName, 'Aarav Jain')
+})
+
+test('team form rejects invalid owner email and unavailable icon players', () => {
+  const result = validateTeamForm({
+    teamName: 'Kolhapur Kings',
+    ownerName: 'Mehul',
+    ownerEmail: 'not-an-email',
+    ownerPlays: false,
+    iconPlayerId: 'assigned-player',
+    photoPath: 'kings.jpg',
+  }, [])
+
+  assert.equal(result.value, null)
+  assert.ok(result.errors.ownerEmail)
+  assert.ok(result.errors.iconPlayerId)
+})
