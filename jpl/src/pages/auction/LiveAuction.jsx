@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
-import { AUCTION_BID_INCREMENT_POINTS } from '../../utils/auctionRules'
+import { AUCTION_BID_INCREMENT_POINTS, AUCTION_OPENING_BID_POINTS } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './LiveAuction.css'
@@ -100,7 +100,7 @@ export default function LiveAuction() {
                     </span>
                     <span className="live-auction-player-age">Age {currentPlayer.age ?? '—'}</span>
                   </div>
-                  <span className="live-auction-base-bid">Base {formatPoints(currentPlayer.basePoints ?? 500)}</span>
+                  <span className="live-auction-base-bid">Base {formatPoints(currentPlayer.basePoints ?? AUCTION_OPENING_BID_POINTS)}</span>
                 </div>
               </div>
             ) : (
@@ -181,7 +181,7 @@ export default function LiveAuction() {
                               <div><strong>{player.name}</strong><small>{player.playerType || 'Player'}</small></div>
                             </div>
                           </td>
-                          <td><strong className="live-auction-upcoming-points">{formatPoints(player.basePoints ?? 500)}</strong></td>
+                          <td><strong className="live-auction-upcoming-points">{formatPoints(player.basePoints ?? AUCTION_OPENING_BID_POINTS)}</strong></td>
                         </tr>
                       ))}
                     </tbody>

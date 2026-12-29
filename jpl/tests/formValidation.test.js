@@ -79,14 +79,14 @@ const validPlayer = {
   photoPath: 'aarav.jpg',
 }
 
-test('player form validates required profile fields and fixes opening bid at 500', () => {
+test('player form validates required profile fields and sets the base value to 1000', () => {
   const result = validatePlayerForm(validPlayer)
 
   assert.deepEqual(result.errors, {})
   assert.equal(result.value.name, 'Aarav Jain')
   assert.equal(result.value.age, 24)
   assert.equal(result.value.photoUrl, '/assets/players/aarav.jpg')
-  assert.equal(result.value.basePoints, 500)
+  assert.equal(result.value.basePoints, 1000)
 })
 
 test('player form rejects invalid age, contact, type, size, and photo path', () => {
@@ -196,14 +196,14 @@ test('team owner player is optional unless the owner participates', () => {
   assert.match(ownerPlaying.errors.ownerPlayerId, /Choose an available player/)
 })
 
-test('auction bids start at 500 and increase by 1000 within team limits', () => {
-  assert.equal(getNextAuctionBid({ currentTeamId: null, currentBidPoints: 500 }), 500)
-  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 500 }), 1500)
+test('auction bids start at 1000 and increase by 1000 within team limits', () => {
+  assert.equal(getNextAuctionBid({ currentTeamId: null, currentBidPoints: 1000 }), 1000)
+  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 1000 }), 2000)
 
-  const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 1500 }
-  assert.equal(canTeamPlaceAuctionBid(team, 1500), true)
-  assert.equal(canTeamPlaceAuctionBid(team, 1501), false)
-  assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 10 }, 500), false)
+  const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 2000 }
+  assert.equal(canTeamPlaceAuctionBid(team, 2000), true)
+  assert.equal(canTeamPlaceAuctionBid(team, 2001), false)
+  assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 10 }, 1000), false)
 })
 
 test('auction reset restores team rosters and budgets without losing owner assignments', () => {

@@ -16,6 +16,7 @@ import {
 import { Link } from 'react-router-dom'
 import AdminShell from '../../components/AdminShell'
 import {
+  applyAuctionPointUpdates,
   clearAuctionData,
   finishAuction,
   markCurrentPlayerUnsold,
@@ -26,7 +27,6 @@ import {
   startAuction,
   subscribeAuctionOverview,
 } from '../../services/auctionService'
-import { updateExistingTeamBudgets } from '../../services/teamService'
 import {
   AUCTION_BID_INCREMENT_POINTS,
   AUCTION_OPENING_BID_POINTS,
@@ -161,14 +161,15 @@ export default function AuctionControl() {
     )
   }
 
-  const handleUpdateTeamBudgets = () => {
-    const confirmation = `Update existing team budgets to ${AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points? Existing spending will remain deducted, owner-playing teams will pay ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} points, and all player/team records, rosters, and auction progress will be preserved.`
+  const handleApplyPointUpdates = () => {
+    const confirmation = `Update existing player base values and team budgets? Players will have a ${AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will have ${AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player. Existing spending, rosters, player/team records, and auction progress will be preserved. A current player's opening bid changes only if no team has bid yet.`
     if (!window.confirm(confirmation)) return
 
     void runAction(
-      updateExistingTeamBudgets,
-      (teamCount) => `Updated budgets for ${teamCount} teams. Player/team data, rosters, and auction progress were preserved.`,
-      'budget',
+      applyAuctionPointUpdates,
+      ({ playersUpdated, teamsUpdated, currentBidUpdated }) =>
+        `Updated ${playersUpdated} player base values and ${teamsUpdated} team budgets${currentBidUpdated ? `; current opening bid set to ${AUCTION_OPENING_BID_POINTS.toLocaleString()}` : ''}. Existing data and auction progress were preserved.`,
+      'points',
     )
   }
 
@@ -189,14 +190,14 @@ export default function AuctionControl() {
             <p>Run live bidding and track every team’s roster and budget.</p>
           </div>
           <div className="auction-heading-actions">
-            {teams.length > 0 && (
+            {(teams.length > 0 || players.length > 0) && (
               <button
                 className="auction-budget-button"
                 type="button"
-                onClick={handleUpdateTeamBudgets}
+                onClick={handleApplyPointUpdates}
                 disabled={!overview || isActing}
               >
-                {activeAction === 'budget' ? 'Updating budgets...' : 'Update team budgets'}
+                {activeAction === 'points' ? 'Updating points...' : 'Apply point updates'}
               </button>
             )}
             <button
@@ -344,7 +345,7 @@ export default function AuctionControl() {
             {currentPlayer && (
               <p className="auction-opening-bid">
                 <Info size={12} aria-hidden="true" />
-                Opening bid: {formatPoints(currentPlayer.basePoints ?? 500)}
+                Opening bid: {formatPoints(currentPlayer.basePoints ?? AUCTION_OPENING_BID_POINTS)}
               </p>
             )}
           </div>
@@ -498,7 +499,7 @@ export default function AuctionControl() {
                         <small>{player.playerType || 'Player'}</small>
                       </div>
                       <span className="auction-upcoming-bid">
-                        <strong>{formatPoints(player.basePoints ?? 500)}</strong>
+                        <strong>{formatPoints(player.basePoints ?? AUCTION_OPENING_BID_POINTS)}</strong>
                         <small>Base bid</small>
                       </span>
                     </li>

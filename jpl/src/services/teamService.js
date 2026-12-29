@@ -10,7 +10,6 @@ import { nameDocumentId, normalizeName } from '../utils/importValidation'
 import {
   AUCTION_OWNER_FEE_POINTS,
   AUCTION_TEAM_BUDGET_POINTS,
-  getTeamBudgetUpdateState,
 } from '../utils/auctionRules'
 import { isTeamDeletable } from '../utils/teamRules'
 
@@ -73,28 +72,6 @@ export async function getTeams({ includePrivate = false } = {}) {
       ...(includePrivate ? { ownerEmail: ownerEmails.get(teamSnapshot.id) || '' } : {}),
     }))
     .sort((left, right) => left.teamName.localeCompare(right.teamName))
-}
-
-export async function updateExistingTeamBudgets() {
-  try {
-    const snapshot = await getDocs(teamsCollection)
-    return await runTransaction(db, async (transaction) => {
-      const currentTeams = await Promise.all(snapshot.docs.map(async (teamSnapshot) => {
-        const reference = doc(teamsCollection, teamSnapshot.id)
-        const currentSnapshot = await transaction.get(reference)
-        return { reference, currentSnapshot }
-      }))
-      const existingTeams = currentTeams.filter(({ currentSnapshot }) => currentSnapshot.exists())
-
-      existingTeams.forEach(({ reference, currentSnapshot }) => {
-        transaction.update(reference, getTeamBudgetUpdateState(currentSnapshot.data()))
-      })
-
-      return existingTeams.length
-    })
-  } catch (error) {
-    throw formatWriteError(error)
-  }
 }
 
 export async function addTeam(team) {

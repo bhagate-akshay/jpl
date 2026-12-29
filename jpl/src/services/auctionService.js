@@ -11,6 +11,7 @@ import { auth, db } from './firebase'
 import {
   AUCTION_OPENING_BID_POINTS,
   canTeamPlaceAuctionBid,
+  getTeamBudgetUpdateState,
   getTeamAuctionResetState,
   getNextAuctionBid,
   isAvailableAuctionPlayer,
@@ -94,6 +95,63 @@ export function subscribeAuctionOverview(onData, onError) {
     unsubscribeAuction()
     unsubscribePlayers()
     unsubscribeTeams()
+  }
+}
+
+export async function applyAuctionPointUpdates() {
+  try {
+    const [playersSnapshot, teamsSnapshot] = await Promise.all([
+      getDocs(playersCollection),
+      getDocs(teamsCollection),
+    ])
+    const playerReferences = playersSnapshot.docs.map((snapshot) => snapshot.ref)
+    const teamReferences = teamsSnapshot.docs.map((snapshot) => snapshot.ref)
+
+    return await runTransaction(db, async (transaction) => {
+      const [auctionSnapshot, playerSnapshots, teamSnapshots] = await Promise.all([
+        transaction.get(auctionReference),
+        Promise.all(playerReferences.map((reference) => transaction.get(reference))),
+        Promise.all(teamReferences.map((reference) => transaction.get(reference))),
+      ])
+      const playerUpdates = playerSnapshots
+        .map((snapshot, index) => ({ reference: playerReferences[index], snapshot }))
+        .filter(({ snapshot }) =>
+          snapshot.exists() && snapshot.data().basePoints !== AUCTION_OPENING_BID_POINTS,
+        )
+      const teamUpdates = teamSnapshots
+        .map((snapshot, index) => ({
+          reference: teamReferences[index],
+          state: getTeamBudgetUpdateState(snapshot.data()),
+          currentTeam: snapshot.data(),
+        }))
+        .filter(({ state, currentTeam }) =>
+          Object.entries(state).some(([field, value]) => currentTeam[field] !== value),
+        )
+      const auction = auctionSnapshot.exists() ? auctionSnapshot.data() : null
+      const updateCurrentOpeningBid = auction &&
+        ['running', 'paused'].includes(auction.status) &&
+        auction.currentPlayerId &&
+        !auction.currentTeamId &&
+        auction.currentBidPoints !== AUCTION_OPENING_BID_POINTS
+
+      playerUpdates.forEach(({ reference }) => {
+        transaction.update(reference, { basePoints: AUCTION_OPENING_BID_POINTS })
+      })
+      teamUpdates.forEach(({ reference, state }) => {
+        transaction.update(reference, state)
+      })
+      if (updateCurrentOpeningBid) {
+        transaction.update(auctionReference, { currentBidPoints: AUCTION_OPENING_BID_POINTS })
+      }
+
+      return {
+        playersUpdated: playerUpdates.length,
+        teamsUpdated: teamUpdates.length,
+        currentBidUpdated: Boolean(updateCurrentOpeningBid),
+      }
+    })
+  } catch (error) {
+    throw formatAuctionWriteError(error)
   }
 }
 

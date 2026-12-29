@@ -1,3 +1,5 @@
+import { AUCTION_OPENING_BID_POINTS } from './auctionRules.js'
+
 export const normalizeName = (name) =>
   String(name).normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 
@@ -77,7 +79,7 @@ export function validatePlayerForm(values) {
       playerType,
       tshirtSize,
       photoUrl: photo.value,
-      basePoints: 500,
+      basePoints: AUCTION_OPENING_BID_POINTS,
     },
   }
 }

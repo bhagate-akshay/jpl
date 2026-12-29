@@ -7,6 +7,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { AUCTION_OPENING_BID_POINTS } from '../utils/auctionRules'
 import { nameDocumentId, normalizeName } from '../utils/importValidation'
 import { isPlayerDeletable } from '../utils/playerRules'
 
@@ -87,7 +88,7 @@ export async function addPlayer(player) {
         playerType: player.playerType,
         tshirtSize: player.tshirtSize,
         photoUrl: player.photoUrl,
-        basePoints: 500,
+        basePoints: AUCTION_OPENING_BID_POINTS,
         status: 'available',
         isIconPlayer: false,
         iconTeamId: null,
@@ -151,7 +152,7 @@ export async function updatePlayer(playerId, player) {
         playerType: player.playerType,
         tshirtSize: player.tshirtSize,
         photoUrl: player.photoUrl,
-        basePoints: 500,
+        basePoints: AUCTION_OPENING_BID_POINTS,
         contact: deleteField(),
         updatedAt: serverTimestamp(),
       })

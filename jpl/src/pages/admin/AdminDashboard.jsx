@@ -5,7 +5,7 @@ import AdminShell from '../../components/AdminShell'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { getPublicPlayers } from '../../services/playerService'
 import { getTeams } from '../../services/teamService'
-import { AUCTION_TEAM_BUDGET_POINTS } from '../../utils/auctionRules'
+import { AUCTION_OPENING_BID_POINTS, AUCTION_TEAM_BUDGET_POINTS } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { PLAYER_TYPE_LABELS } from '../../utils/playerTypePresentation'
 import './AdminDashboard.css'
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
                       </td>
                       <td>{PLAYER_TYPE_LABELS[player.playerType] || player.playerType || '—'}</td>
                       <td>{player.age ?? '—'}</td>
-                      <td>{(player.basePoints ?? 500).toLocaleString()} pts</td>
+                      <td>{(player.basePoints ?? AUCTION_OPENING_BID_POINTS).toLocaleString()} pts</td>
                       <td>
                         <span className={`admin-dashboard-status ${player.status === 'available' ? 'is-available' : ''}`}>
                           {getStatusLabel(player)}
