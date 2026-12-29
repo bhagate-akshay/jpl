@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
+import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './LiveAuction.css'
 
@@ -85,7 +86,7 @@ export default function LiveAuction() {
             {currentPlayer ? (
               <div className="live-auction-player-content">
                 {currentPlayer.photoUrl
-                  ? <img src={currentPlayer.photoUrl} alt="" />
+                  ? <img src={resolvePhotoUrl(currentPlayer.photoUrl)} alt="" />
                   : <span className="live-auction-player-placeholder">{currentPlayer.name?.slice(0, 1).toUpperCase()}</span>}
                 <div>
                   <h2>{currentPlayer.name}</h2>
@@ -215,7 +216,7 @@ export default function LiveAuction() {
                               <div className="live-auction-team-name">
                                 <span className="live-auction-team-rank">{String(index + 1).padStart(2, '0')}</span>
                                 {team.photoUrl
-                                  ? <img src={team.photoUrl} alt="" />
+                                  ? <img src={resolvePhotoUrl(team.photoUrl)} alt="" />
                                   : <span className="live-auction-team-logo-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
                                 <strong>{team.teamName}</strong>
                                 {team.id === auction.currentTeamId && <span className="live-auction-leading-tag">Leading</span>}

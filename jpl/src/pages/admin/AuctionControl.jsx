@@ -25,6 +25,7 @@ import {
   subscribeAuctionOverview,
 } from '../../services/auctionService'
 import { canTeamPlaceAuctionBid, getNextAuctionBid } from '../../utils/auctionRules'
+import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import './AuctionControl.css'
 
@@ -274,7 +275,7 @@ export default function AuctionControl() {
             {currentPlayer ? (
               <div className="auction-current-player">
                 {currentPlayer.photoUrl
-                  ? <img src={currentPlayer.photoUrl} alt="" />
+                  ? <img src={resolvePhotoUrl(currentPlayer.photoUrl)} alt="" />
                   : <span className="auction-player-placeholder">{currentPlayer.name?.slice(0, 1).toUpperCase()}</span>}
                 <div>
                   <h3>{currentPlayer.name}</h3>
@@ -347,7 +348,7 @@ export default function AuctionControl() {
                     >
                       <span className="auction-team-option-number">{String(index + 1).padStart(2, '0')}</span>
                       {team.photoUrl
-                        ? <img className="auction-team-option-logo" src={team.photoUrl} alt="" />
+                        ? <img className="auction-team-option-logo" src={resolvePhotoUrl(team.photoUrl)} alt="" />
                         : <span className="auction-team-option-logo is-placeholder">{team.teamName?.slice(0, 1).toUpperCase()}</span>}
                       <span className="auction-team-option-copy">
                         <strong>{team.teamName}</strong>

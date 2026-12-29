@@ -5,6 +5,7 @@ import AdminShell from '../../components/AdminShell'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { getPublicPlayers } from '../../services/playerService'
 import { getTeams } from '../../services/teamService'
+import { resolvePhotoUrl } from '../../utils/importValidation'
 import { PLAYER_TYPE_LABELS } from '../../utils/playerTypePresentation'
 import './AdminDashboard.css'
 
@@ -168,7 +169,7 @@ export default function AdminDashboard() {
                       <td>
                         <span className="admin-dashboard-player">
                           {player.photoUrl
-                            ? <img src={player.photoUrl} alt="" />
+                            ? <img src={resolvePhotoUrl(player.photoUrl)} alt="" />
                             : <span className="admin-dashboard-player-placeholder">{player.name?.slice(0, 1).toUpperCase()}</span>}
                           <strong>{player.name}</strong>
                         </span>

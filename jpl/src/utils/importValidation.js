@@ -5,6 +5,11 @@ export const nameDocumentId = (normalizedName) => `name_${encodeURIComponent(nor
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
+export function resolvePhotoUrl(photoUrl) {
+  if (typeof photoUrl !== 'string' || !photoUrl.startsWith('/assets/')) return photoUrl
+  return `${import.meta.env?.BASE_URL || '/'}${photoUrl.slice(1)}`
+}
+
 export function normalizePhotoPath(value, assetFolder) {
   let path = String(value).trim().replace(/\\/g, '/').replace(/^\/+/, '')
   path = path.replace(/^public\//, '')

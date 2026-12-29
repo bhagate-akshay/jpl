@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addTeam, deleteTeam, getAvailableTeamPlayers, getTeams, updateTeam } from '../../services/teamService'
-import { normalizePhotoPath, validateTeamForm } from '../../utils/importValidation'
+import { normalizePhotoPath, resolvePhotoUrl, validateTeamForm } from '../../utils/importValidation'
 import { isTeamDeletable } from '../../utils/teamRules'
 
 const initialValues = {
@@ -250,7 +250,7 @@ export default function TeamForm() {
             {fieldErrors.photoPath && <p id="team-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
             {photo.value && !photoPreviewError && (
               <div className="admin-photo-preview">
-                <img src={photo.value} alt="Team photo preview" onError={() => setPhotoPreviewError(true)} />
+                <img src={resolvePhotoUrl(photo.value)} alt="Team photo preview" onError={() => setPhotoPreviewError(true)} />
                 <span>Photo preview</span>
               </div>
             )}
@@ -348,7 +348,7 @@ export default function TeamForm() {
               <tbody>
                 {visibleTeams.map((team) => (
                   <tr key={team.id}>
-                    <td><span className="admin-table-person">{team.photoUrl && <img src={team.photoUrl} alt="" />}{team.teamName}</span></td>
+                    <td><span className="admin-table-person">{team.photoUrl && <img src={resolvePhotoUrl(team.photoUrl)} alt="" />}{team.teamName}</span></td>
                     <td>{team.ownerName}</td>
                     <td>{team.iconPlayerName}</td>
                     <td>{team.ownerPlays ? 'Yes (5,000 pts)' : 'No'}</td>

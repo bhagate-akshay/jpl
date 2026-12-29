@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
-import { normalizePhotoPath, validatePlayerForm } from '../../utils/importValidation'
+import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
 
 const initialValues = {
@@ -231,7 +231,7 @@ export default function PlayerForm() {
             {fieldErrors.photoPath && <p id="player-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
             {photo.value && !photoPreviewError && (
               <div className="admin-photo-preview">
-                <img src={photo.value} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
+                <img src={resolvePhotoUrl(photo.value)} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
                 <span>Photo preview</span>
               </div>
             )}
@@ -298,7 +298,7 @@ export default function PlayerForm() {
               <tbody>
                 {visiblePlayers.map((player) => (
                   <tr key={player.id}>
-                    <td><span className="admin-table-person">{player.photoUrl && <img src={player.photoUrl} alt="" />}{player.name}</span></td>
+                    <td><span className="admin-table-person">{player.photoUrl && <img src={resolvePhotoUrl(player.photoUrl)} alt="" />}{player.name}</span></td>
                     <td>{player.age}</td>
                     <td>{player.contact}</td>
                     <td>{player.playerType}</td>
