@@ -2,13 +2,14 @@ import {
   collection,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   runTransaction,
   serverTimestamp,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { AUCTION_OPENING_BID_POINTS } from '../utils/auctionRules'
-import { nameDocumentId, normalizeName } from '../utils/importValidation'
+import { nameDocumentId } from '../utils/importValidation'
 import { isPlayerDeletable } from '../utils/playerRules'
 
 const playersCollection = collection(db, 'players')
@@ -27,17 +28,11 @@ const formatWriteError = (error) => {
 }
 
 async function ensureUniquePlayerName(normalizedName, excludedPlayerId = null) {
-  const existingPlayers = await getDocs(playersCollection)
-  const duplicate = existingPlayers.docs.find((snapshot) => {
-    if (snapshot.id === excludedPlayerId) return false
+  const playerId = nameDocumentId(normalizedName)
+  if (playerId === excludedPlayerId) return null
 
-    const existingPlayer = snapshot.data()
-    const existingName =
-      existingPlayer.normalizedName || normalizeName(existingPlayer.name || '')
-    return existingName === normalizedName
-  })
-
-  if (duplicate) return duplicate.id
+  const existingPlayer = await getDoc(doc(playersCollection, playerId))
+  if (existingPlayer.exists()) return existingPlayer.id
   return null
 }
 

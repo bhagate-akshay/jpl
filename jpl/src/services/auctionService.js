@@ -35,6 +35,15 @@ const idleAuction = {
   unsoldPlayerIds: [],
 }
 
+const sharedOverviewSubscribers = new Set()
+let unsubscribeSharedOverview = null
+let sharedAuction = { ...idleAuction }
+let sharedPlayers = []
+let sharedTeams = []
+let sharedAuctionReady = false
+let sharedPlayersReady = false
+let sharedTeamsReady = false
+
 const formatAuctionWriteError = (error) => {
   if (error?.code === 'permission-denied') {
     const uid = auth.currentUser?.uid
@@ -54,51 +63,80 @@ function readRecords(snapshot) {
 }
 
 export function subscribeAuctionOverview(onData, onError) {
-  let auction = { ...idleAuction }
-  let players = []
-  let teams = []
-  let auctionReady = false
-  let playersReady = false
-  let teamsReady = false
+  const subscriber = { onData, onError }
+  sharedOverviewSubscribers.add(subscriber)
 
   const publish = () => {
-    if (auctionReady && playersReady && teamsReady) {
-      onData({ auction, players, teams })
+    if (!sharedAuctionReady || !sharedPlayersReady || !sharedTeamsReady) return
+    const overview = {
+      auction: sharedAuction,
+      players: sharedPlayers,
+      teams: sharedTeams,
+    }
+    sharedOverviewSubscribers.forEach((item) => item.onData(overview))
+  }
+
+  const publishError = (error) => {
+    sharedOverviewSubscribers.forEach((item) => item.onError?.(error))
+  }
+
+  if (unsubscribeSharedOverview) {
+    if (sharedAuctionReady && sharedPlayersReady && sharedTeamsReady) {
+      onData({
+        auction: sharedAuction,
+        players: sharedPlayers,
+        teams: sharedTeams,
+      })
+    }
+  } else {
+    sharedAuction = { ...idleAuction }
+    sharedPlayers = []
+    sharedTeams = []
+    sharedAuctionReady = false
+    sharedPlayersReady = false
+    sharedTeamsReady = false
+
+    const unsubscribeAuction = onSnapshot(
+      auctionReference,
+      (snapshot) => {
+        sharedAuction = snapshot.exists() ? snapshot.data() : { ...idleAuction }
+        sharedAuctionReady = true
+        publish()
+      },
+      publishError,
+    )
+    const unsubscribePlayers = onSnapshot(
+      playersCollection,
+      (snapshot) => {
+        sharedPlayers = readRecords(snapshot)
+        sharedPlayersReady = true
+        publish()
+      },
+      publishError,
+    )
+    const unsubscribeTeams = onSnapshot(
+      teamsCollection,
+      (snapshot) => {
+        sharedTeams = readRecords(snapshot)
+        sharedTeamsReady = true
+        publish()
+      },
+      publishError,
+    )
+
+    unsubscribeSharedOverview = () => {
+      unsubscribeAuction()
+      unsubscribePlayers()
+      unsubscribeTeams()
     }
   }
 
-  const unsubscribeAuction = onSnapshot(
-    auctionReference,
-    (snapshot) => {
-      auction = snapshot.exists() ? snapshot.data() : { ...idleAuction }
-      auctionReady = true
-      publish()
-    },
-    onError,
-  )
-  const unsubscribePlayers = onSnapshot(
-    playersCollection,
-    (snapshot) => {
-      players = readRecords(snapshot)
-      playersReady = true
-      publish()
-    },
-    onError,
-  )
-  const unsubscribeTeams = onSnapshot(
-    teamsCollection,
-    (snapshot) => {
-      teams = readRecords(snapshot)
-      teamsReady = true
-      publish()
-    },
-    onError,
-  )
-
   return () => {
-    unsubscribeAuction()
-    unsubscribePlayers()
-    unsubscribeTeams()
+    sharedOverviewSubscribers.delete(subscriber)
+    if (sharedOverviewSubscribers.size === 0 && unsubscribeSharedOverview) {
+      unsubscribeSharedOverview()
+      unsubscribeSharedOverview = null
+    }
   }
 }
 

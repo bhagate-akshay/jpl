@@ -1,12 +1,15 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
+  query,
   runTransaction,
   serverTimestamp,
+  where,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import { nameDocumentId, normalizeName } from '../utils/importValidation'
+import { nameDocumentId } from '../utils/importValidation'
 import {
   AUCTION_MAX_ROSTER_SIZE,
   AUCTION_MIN_ROSTER_SIZE,
@@ -38,7 +41,9 @@ const formatWriteError = (error) => {
 }
 
 export async function getAvailableTeamPlayers() {
-  const snapshot = await getDocs(playersCollection)
+  const snapshot = await getDocs(
+    query(playersCollection, where('status', '==', 'available')),
+  )
   return snapshot.docs
     .map((playerSnapshot) => ({
       id: playerSnapshot.id,
@@ -90,14 +95,8 @@ export async function addTeam(team) {
       throw new Error('Choose different players for the team owner and icon player.')
     }
 
-    const existingTeams = await getDocs(teamsCollection)
-    const duplicate = existingTeams.docs.find((snapshot) => {
-      const existingTeam = snapshot.data()
-      const existingName =
-        existingTeam.normalizedName || normalizeName(existingTeam.teamName || '')
-      return existingName === team.normalizedName
-    })
-    if (duplicate) {
+    const existingTeam = await getDoc(doc(teamsCollection, nameDocumentId(team.normalizedName)))
+    if (existingTeam.exists()) {
       throw new Error(`A team named "${team.teamName}" already exists.`)
     }
 
@@ -214,16 +213,12 @@ export async function updateTeam(teamId, team) {
       throw new Error('Choose different players for the team owner and icon player.')
     }
 
-    const existingTeams = await getDocs(teamsCollection)
-    const duplicate = existingTeams.docs.find((snapshot) => {
-      if (snapshot.id === teamId) return false
-
-      const existingTeam = snapshot.data()
-      const existingName =
-        existingTeam.normalizedName || normalizeName(existingTeam.teamName || '')
-      return existingName === team.normalizedName
-    })
-    if (duplicate) {
+    const teamReferenceWithNormalizedName = doc(
+      teamsCollection,
+      nameDocumentId(team.normalizedName),
+    )
+    const existingTeam = await getDoc(teamReferenceWithNormalizedName)
+    if (existingTeam.exists() && existingTeam.id !== teamId) {
       throw new Error(`A team named "${team.teamName}" already exists.`)
     }
 
