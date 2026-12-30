@@ -530,6 +530,33 @@ export async function placeAuctionBid(teamId) {
       transaction.update(auctionReference, {
         currentTeamId: teamId,
         currentBidPoints: nextBidPoints,
+        previousBidTeamId: auction.currentTeamId || null,
+        previousBidPoints: auction.currentBidPoints,
+        updatedAt: serverTimestamp(),
+      })
+    })
+  } catch (error) {
+    throw formatAuctionWriteError(error)
+  }
+}
+
+export async function undoLastAuctionBid() {
+  try {
+    await runTransaction(db, async (transaction) => {
+      const auction = await readRunningAuction(transaction)
+
+      if (!auction.previousBidTeamId && !auction.previousBidPoints) {
+        throw new Error('There is no previous bid to undo.')
+      }
+
+      const previousTeamId = auction.previousBidTeamId || null
+      const previousBidPoints = auction.previousBidPoints || AUCTION_OPENING_BID_POINTS
+
+      transaction.update(auctionReference, {
+        currentTeamId: previousTeamId,
+        currentBidPoints: previousBidPoints,
+        previousBidTeamId: deleteField(),
+        previousBidPoints: deleteField(),
         updatedAt: serverTimestamp(),
       })
     })

@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Shield,
   SkipForward,
+  Undo2,
   UsersRound,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -25,6 +26,7 @@ import {
   sellCurrentPlayer,
   startAuction,
   subscribeAuctionOverview,
+  undoLastAuctionBid,
 } from '../../services/auctionService'
 import {
   AUCTION_BID_INCREMENT_POINTS,
@@ -411,6 +413,17 @@ export default function AuctionControl() {
             <Gavel size={15} aria-hidden="true" />
             {activeAction === 'bid' ? 'Recording bid...' : `Place bid · ${formatPoints(nextBidPoints)}`}
           </button>
+          {isRunning && auction.previousBidTeamId !== undefined && (
+            <button
+              className="auction-undo-bid-button"
+              type="button"
+              onClick={() => void runAction(undoLastAuctionBid, 'Last bid undone.', 'undo')}
+              disabled={isActing}
+            >
+              <Undo2 size={15} aria-hidden="true" />
+              {activeAction === 'undo' ? 'Undoing...' : 'Undo last bid'}
+            </button>
+          )}
           {isRunning && currentPlayer && (
             <div className="auction-lot-actions">
               <button
