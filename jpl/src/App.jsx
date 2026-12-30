@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AdminRoute from './components/AdminRoute'
 import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminTeamDetails from './pages/admin/AdminTeamDetails'
 import AuctionControl from './pages/admin/AuctionControl'
 import PlayerForm from './pages/admin/PlayerForm'
 import TeamForm from './pages/admin/TeamForm'
@@ -26,6 +27,10 @@ function App() {
         <Route
           path="/admin/teams"
           element={<AdminRoute><TeamForm /></AdminRoute>}
+        />
+        <Route
+          path="/admin/teams/:teamId"
+          element={<AdminRoute><AdminTeamDetails /></AdminRoute>}
         />
         <Route
           path="/admin/auction"

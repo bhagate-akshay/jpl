@@ -538,6 +538,42 @@
   object-fit: cover;
 }
 
+.admin-team-details-link {
+  color: #98501f;
+  text-decoration: none;
+}
+
+.admin-team-details-link:hover {
+  text-decoration: underline;
+}
+
+.admin-team-roster {
+  display: grid;
+  min-width: 190px;
+  gap: 7px;
+}
+
+.admin-team-roster-names {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-team-roster-names span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #786958;
+  font-size: 12px;
+}
+
+.admin-team-roster-names img {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
 .admin-player-status {
   display: inline-flex;
   align-items: center;

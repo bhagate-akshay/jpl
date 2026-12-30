@@ -46,6 +46,8 @@ export default function LiveTeamDetails() {
   const teamIdCandidates = getTeamIdCandidates(teamId)
   const team = teams.find((item) => teamIdCandidates.includes(item.id))
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players])
+  const ownerPlayer = team?.ownerPlayerId ? playersById.get(team.ownerPlayerId) : null
+  const iconPlayer = team?.iconPlayerId ? playersById.get(team.iconPlayerId) : null
   const rosterPlayers = (team?.rosterPlayerIds || [])
     .map((playerId) => playersById.get(playerId))
     .filter(Boolean)
@@ -87,6 +89,29 @@ export default function LiveTeamDetails() {
                 <h1>{team.teamName}</h1>
                 <p>{rosterCount}/{AUCTION_MAX_ROSTER_SIZE} players · Minimum {AUCTION_MIN_ROSTER_SIZE}</p>
               </div>
+            </section>
+
+            <section className="live-team-people" aria-label="Team owner and icon player">
+              <article>
+                {ownerPlayer?.photoUrl
+                  ? <img src={resolvePhotoUrl(ownerPlayer.photoUrl)} alt={`${ownerPlayer.name} profile`} />
+                  : <span>{(team.ownerName || 'Team owner')?.slice(0, 1).toUpperCase()}</span>}
+                <div>
+                  <p className="live-auction-eyebrow">TEAM OWNER</p>
+                  <strong>{team.ownerName || 'Not assigned'}</strong>
+                  {team.ownerPlays && <small>Owner is a playing member</small>}
+                </div>
+              </article>
+              <article>
+                {iconPlayer?.photoUrl
+                  ? <img src={resolvePhotoUrl(iconPlayer.photoUrl)} alt={`${iconPlayer.name} profile`} />
+                  : <span>{(team.iconPlayerName || 'Icon player')?.slice(0, 1).toUpperCase()}</span>}
+                <div>
+                  <p className="live-auction-eyebrow">ICON PLAYER</p>
+                  <strong>{team.iconPlayerName || 'Not assigned'}</strong>
+                  <small>Free icon player</small>
+                </div>
+              </article>
             </section>
 
             <section className="live-team-summary" aria-label="Team budget summary">

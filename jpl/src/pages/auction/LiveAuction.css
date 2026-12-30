@@ -1084,6 +1084,64 @@
   font-size: 13px;
 }
 
+.live-team-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.live-team-people article {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #eadcc9;
+  border-radius: 12px;
+  background: #fffdf9;
+}
+
+.live-team-people article > img,
+.live-team-people article > span {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.live-team-people article > span {
+  display: grid;
+  place-items: center;
+  background: #fff0d0;
+  color: #984918;
+  font-size: 20px;
+  font-weight: 850;
+}
+
+.live-team-people article > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.live-team-people .live-auction-eyebrow {
+  margin: 0;
+  font-size: 9.5px;
+}
+
+.live-team-people strong {
+  overflow: hidden;
+  color: #493626;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-team-people small {
+  color: #81715d;
+  font-size: 11px;
+}
+
 .live-team-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1269,6 +1327,10 @@
 
   .live-team-profile {
     align-items: flex-start;
+  }
+
+  .live-team-people {
+    grid-template-columns: 1fr;
   }
 
   .live-team-summary {
