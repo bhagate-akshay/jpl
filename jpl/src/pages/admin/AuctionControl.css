@@ -103,6 +103,120 @@
   line-height: 1.5;
 }
 
+.auction-modal-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(37, 24, 16, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.auction-confirm-modal {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 28px;
+  border: 1px solid #eadccf;
+  border-radius: 18px;
+  background: #fffdf9;
+  box-shadow: 0 24px 70px rgba(48, 27, 16, 0.28);
+  color: #493626;
+  text-align: center;
+}
+
+.auction-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f5eee5;
+  color: #775f4b;
+  cursor: pointer;
+}
+
+.auction-modal-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 18px;
+  background: #fff0d3;
+  color: #98501f;
+}
+
+.auction-confirm-modal h2 {
+  margin: 5px 0 12px;
+  color: #493626;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.auction-confirm-modal > p:not(.admin-eyebrow) {
+  margin: 0;
+  color: #776958;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auction-confirm-modal > p strong {
+  color: #493626;
+}
+
+.auction-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.auction-modal-actions button {
+  min-height: 42px;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.auction-modal-cancel {
+  border: 1px solid #dcc7b2;
+  background: #fff;
+  color: #775f4b;
+}
+
+.auction-modal-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #98501f;
+  background: #98501f;
+  color: #fff;
+}
+
+.auction-modal-icon.is-unsold {
+  background: #fff0ec;
+  color: #aa4a37;
+}
+
+.auction-modal-confirm.is-unsold {
+  border-color: #aa4a37;
+  background: #aa4a37;
+}
+
+.auction-modal-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .auction-control-success {
   border-color: #d8e5cb;
   background: #f4f8ef;

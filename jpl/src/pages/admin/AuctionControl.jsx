@@ -12,6 +12,7 @@ import {
   SkipForward,
   Undo2,
   UsersRound,
+  X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AdminShell from '../../components/AdminShell'
@@ -54,6 +55,10 @@ export default function AuctionControl() {
   const [actionMessage, setActionMessage] = useState('')
   const [selectedTeamId, setSelectedTeamId] = useState('')
   const [activeAction, setActiveAction] = useState('')
+  const [showSellModal, setShowSellModal] = useState(false)
+  const [showUnsoldModal, setShowUnsoldModal] = useState(false)
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [showPointsModal, setShowPointsModal] = useState(false)
   const isActing = activeAction !== ''
 
   useEffect(() => subscribeAuctionOverview(
@@ -114,9 +119,12 @@ export default function AuctionControl() {
 
   const handleSell = () => {
     if (!currentTeam || !currentPlayer) return
-    if (!window.confirm(`Sell ${currentPlayer.name} to ${currentTeam.teamName} for ${formatPoints(auction.currentBidPoints)}?`)) {
-      return
-    }
+    setShowSellModal(true)
+  }
+
+  const confirmSell = () => {
+    if (!currentTeam || !currentPlayer) return
+    setShowSellModal(false)
     void runAction(
       () => sellCurrentPlayer({
         playerId: currentPlayer.id,
@@ -130,9 +138,12 @@ export default function AuctionControl() {
 
   const handleUnsold = () => {
     if (!currentPlayer) return
-    if (!window.confirm(`Mark ${currentPlayer.name} as unsold and move to the next player?`)) {
-      return
-    }
+    setShowUnsoldModal(true)
+  }
+
+  const confirmUnsold = () => {
+    if (!currentPlayer) return
+    setShowUnsoldModal(false)
     void runAction(
       () => markCurrentPlayerUnsold(currentPlayer.id),
       `${currentPlayer.name} marked unsold.`,
@@ -148,9 +159,11 @@ export default function AuctionControl() {
   }
 
   const handleReset = () => {
-    if (!window.confirm('Reset all auction results? Sold, unsold, and current players will return to available. Team budgets and rosters will be restored to their starting state. Player and team profiles, photos, and icon/owner assignments will be kept.')) {
-      return
-    }
+    setShowResetModal(true)
+  }
+
+  const confirmReset = () => {
+    setShowResetModal(false)
     void runAction(
       clearAuctionData,
       'Auction data cleared. Player and team records were preserved.',
@@ -159,9 +172,11 @@ export default function AuctionControl() {
   }
 
   const handleApplyPointUpdates = () => {
-    const confirmation = `Update existing player base values, team budgets, and roster rules? Players will have a ${AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will have ${AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player, and roster limits of ${AUCTION_MIN_ROSTER_SIZE}-${AUCTION_MAX_ROSTER_SIZE} players. Bids must reserve ${AUCTION_MINIMUM_PLAYER_BASE_POINTS.toLocaleString()} points per player needed to reach the minimum. Existing spending, rosters, player/team records, and auction progress will be preserved. A current player's opening bid changes only if no team has bid yet.`
-    if (!window.confirm(confirmation)) return
+    setShowPointsModal(true)
+  }
 
+  const confirmApplyPointUpdates = () => {
+    setShowPointsModal(false)
     void runAction(
       applyAuctionPointUpdates,
       ({ playersUpdated, teamsUpdated, currentBidUpdated }) =>
@@ -216,6 +231,176 @@ export default function AuctionControl() {
         {loadError && <p className="auction-control-alert" role="alert">{loadError}</p>}
         {actionError && <p className="auction-control-alert" role="alert">{actionError}</p>}
         {actionMessage && <p className="auction-control-success" role="status">{actionMessage}</p>}
+
+        {showSellModal && currentPlayer && currentTeam && (
+          <div className="auction-modal-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.currentTarget === event.target) setShowSellModal(false)
+          }}>
+            <section className="auction-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="sell-modal-title">
+              <button
+                className="auction-modal-close"
+                type="button"
+                onClick={() => setShowSellModal(false)}
+                aria-label="Close confirmation"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+              <span className="auction-modal-icon"><Gavel size={28} aria-hidden="true" /></span>
+              <p className="admin-eyebrow">CONFIRM SALE</p>
+              <h2 id="sell-modal-title">Sell {currentPlayer.name}?</h2>
+              <p>
+                Confirm the sale to <strong>{currentTeam.teamName}</strong> for{' '}
+                <strong>{formatPoints(auction.currentBidPoints)}</strong>.
+              </p>
+              <div className="auction-modal-actions">
+                <button
+                  className="auction-modal-cancel"
+                  type="button"
+                  onClick={() => setShowSellModal(false)}
+                  disabled={isActing}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="auction-modal-confirm"
+                  type="button"
+                  onClick={confirmSell}
+                  disabled={isActing}
+                >
+                  <Check size={15} aria-hidden="true" />
+                  {activeAction === 'sell' ? 'Selling...' : 'Confirm sale'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {showUnsoldModal && currentPlayer && (
+          <div className="auction-modal-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.currentTarget === event.target) setShowUnsoldModal(false)
+          }}>
+            <section className="auction-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="unsold-modal-title">
+              <button
+                className="auction-modal-close"
+                type="button"
+                onClick={() => setShowUnsoldModal(false)}
+                aria-label="Close confirmation"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+              <span className="auction-modal-icon is-unsold"><SkipForward size={28} aria-hidden="true" /></span>
+              <p className="admin-eyebrow">CONFIRM UNSOLD</p>
+              <h2 id="unsold-modal-title">Mark {currentPlayer.name} unsold?</h2>
+              <p>The player will be marked unsold and the auction will move to the next player.</p>
+              <div className="auction-modal-actions">
+                <button
+                  className="auction-modal-cancel"
+                  type="button"
+                  onClick={() => setShowUnsoldModal(false)}
+                  disabled={isActing}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="auction-modal-confirm is-unsold"
+                  type="button"
+                  onClick={confirmUnsold}
+                  disabled={isActing}
+                >
+                  <SkipForward size={15} aria-hidden="true" />
+                  {activeAction === 'unsold' ? 'Updating...' : 'Mark unsold'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {showResetModal && (
+          <div className="auction-modal-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.currentTarget === event.target) setShowResetModal(false)
+          }}>
+            <section className="auction-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+              <button
+                className="auction-modal-close"
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                aria-label="Close confirmation"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+              <span className="auction-modal-icon is-unsold"><RotateCcw size={28} aria-hidden="true" /></span>
+              <p className="admin-eyebrow">RESET AUCTION</p>
+              <h2 id="reset-modal-title">Reset all auction results?</h2>
+              <p>
+                Sold, unsold, and current players will return to available. Team budgets and rosters will be restored to their starting state. Player and team profiles, photos, and assignments will be kept.
+              </p>
+              <div className="auction-modal-actions">
+                <button
+                  className="auction-modal-cancel"
+                  type="button"
+                  onClick={() => setShowResetModal(false)}
+                  disabled={isActing}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="auction-modal-confirm is-unsold"
+                  type="button"
+                  onClick={confirmReset}
+                  disabled={isActing}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  {activeAction === 'reset' ? 'Resetting...' : 'Reset auction'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {showPointsModal && (
+          <div className="auction-modal-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.currentTarget === event.target) setShowPointsModal(false)
+          }}>
+            <section className="auction-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="points-modal-title">
+              <button
+                className="auction-modal-close"
+                type="button"
+                onClick={() => setShowPointsModal(false)}
+                aria-label="Close confirmation"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+              <span className="auction-modal-icon"><Shield size={28} aria-hidden="true" /></span>
+              <p className="admin-eyebrow">APPLY POINT UPDATES</p>
+              <h2 id="points-modal-title">Update auction rules and points?</h2>
+              <p>
+                Players will use a {AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will use {AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with {AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player, and rosters will allow {AUCTION_MIN_ROSTER_SIZE}-{AUCTION_MAX_ROSTER_SIZE} players.
+              </p>
+              <p>
+                Existing records and auction progress are preserved. A current opening bid changes only when no team has bid.
+              </p>
+              <div className="auction-modal-actions">
+                <button
+                  className="auction-modal-cancel"
+                  type="button"
+                  onClick={() => setShowPointsModal(false)}
+                  disabled={isActing}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="auction-modal-confirm"
+                  type="button"
+                  onClick={confirmApplyPointUpdates}
+                  disabled={isActing}
+                >
+                  <Check size={15} aria-hidden="true" />
+                  {activeAction === 'points' ? 'Updating...' : 'Apply updates'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
 
         <section className="auction-control-stats" aria-label="Auction summary">
           <article className="auction-control-stat">
