@@ -18,7 +18,7 @@ const formatPoints = (points) => `${Number(points || 0).toLocaleString()} pts`
 export default function LiveAuction() {
   const [overview, setOverview] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
-  const [showAllTeams, setShowAllTeams] = useState(false)
+  const [showAllTeams, setShowAllTeams] = useState(true)
 
   useEffect(() => subscribeAuctionOverview(
     (result) => {
@@ -65,27 +65,10 @@ export default function LiveAuction() {
           <span className="live-auction-brand-mark"><Gavel size={24} strokeWidth={1.8} aria-hidden="true" /></span>
           <strong>Cricket Auction</strong>
         </Link>
-        <span className="live-auction-header-label">LIVE BOARD</span>
+        <span className="live-auction-header-label"><span aria-hidden="true" /> LIVE BOARD</span>
       </header>
 
-      <div className="live-auction-content">
-        <div className="live-auction-title">
-          <h1>Live Auction</h1>
-          <span className={`live-auction-live-badge is-${boardStatus || 'idle'}`}>
-            <span aria-hidden="true" />
-            {boardStatus === 'running'
-              ? 'LIVE'
-              : boardStatus === 'paused'
-                ? 'PAUSED'
-              : boardStatus === 'completed'
-                ? 'COMPLETE'
-                : boardStatus === 'unavailable'
-                  ? 'OFFLINE'
-                  : 'WAITING'}
-          </span>
-          <p>Follow the current player, bidding team, and every team’s roster and points.</p>
-        </div>
-
+      <div className="live-auction-content" id="live-auction-board">
         {errorMessage && <p className="live-auction-error" role="alert">{errorMessage}</p>}
 
         <section className="live-auction-main" aria-label="Current player and bid">
@@ -122,6 +105,7 @@ export default function LiveAuction() {
             )}
           </div>
           <div className="live-auction-bid">
+            <Gavel className="live-auction-gavel-art" size={92} strokeWidth={1.15} aria-hidden="true" />
             <p className="live-auction-eyebrow">CURRENT BID</p>
             <strong aria-live="polite">
               {isActive ? Number(auction.currentBidPoints || 0).toLocaleString() : '—'}
@@ -168,27 +152,25 @@ export default function LiveAuction() {
             {upcomingPlayers.length > 0 ? (
               <>
                 <div className="live-auction-upcoming-wrap">
-                  <table className="live-auction-upcoming-table">
-                    <thead>
-                      <tr><th scope="col">Player</th><th scope="col">Base points</th></tr>
-                    </thead>
-                    <tbody>
-                      {upcomingPlayers.slice(0, 2).map((player) => (
-                        <tr key={player.id}>
-                          <td>
-                            <div className="live-auction-upcoming-person">
-                              <span>{player.name?.slice(0, 1).toUpperCase()}</span>
-                              <div><strong>{player.name}</strong><small>{player.playerType || 'Player'}</small></div>
-                            </div>
-                          </td>
-                          <td><strong className="live-auction-upcoming-points">{formatPoints(player.basePoints ?? AUCTION_OPENING_BID_POINTS)}</strong></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  {upcomingPlayers.slice(0, 3).map((player) => (
+                    <article className="live-auction-upcoming-card" key={player.id}>
+                      <div className="live-auction-upcoming-person">
+                        {player.photoUrl
+                          ? <img src={resolvePhotoUrl(player.photoUrl)} alt={`${player.name} profile`} />
+                          : <span>{player.name?.slice(0, 1).toUpperCase()}</span>}
+                        <div>
+                          <strong>{player.name}</strong>
+                          <small>{player.playerType || 'Player'}</small>
+                        </div>
+                      </div>
+                      <strong className="live-auction-upcoming-points">
+                        {formatPoints(player.basePoints ?? AUCTION_OPENING_BID_POINTS)}
+                      </strong>
+                    </article>
+                  ))}
                 </div>
                 <p className="live-auction-panel-footer">
-                  Showing {Math.min(2, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
+                  Showing {Math.min(3, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
                 </p>
               </>
             ) : (
