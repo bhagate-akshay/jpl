@@ -8,7 +8,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Search,
   Shield,
   SkipForward,
   UsersRound,
@@ -46,18 +45,12 @@ import './AuctionControl.css'
 const EMPTY_LIST = []
 const formatPoints = (points) => `${Number(points || 0).toLocaleString()} pts`
 
-const getRosterNames = (team, playersById) =>
-  (team.rosterPlayerIds || [])
-    .map((playerId) => playersById.get(playerId)?.name)
-    .filter(Boolean)
-
 export default function AuctionControl() {
   const [overview, setOverview] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionMessage, setActionMessage] = useState('')
   const [selectedTeamId, setSelectedTeamId] = useState('')
-  const [teamSearchTerm, setTeamSearchTerm] = useState('')
   const [activeAction, setActiveAction] = useState('')
   const isActing = activeAction !== ''
 
@@ -99,9 +92,7 @@ export default function AuctionControl() {
     canTeamPlaceAuctionBid(team, nextBidPoints),
   )
   const selectedTeam = eligibleTeams.find((team) => team.id === selectedTeamId)
-  const filteredTeams = teams.filter((team) =>
-    String(team.teamName || '').toLowerCase().includes(teamSearchTerm.trim().toLowerCase()),
-  )
+  const filteredTeams = teams
 
   const runAction = async (action, message, actionType) => {
     setActionError('')
@@ -336,7 +327,7 @@ export default function AuctionControl() {
             )}
             <div className="auction-bid-summary">
               <div>
-                <span className="admin-eyebrow">CURRENT BID</span>
+                <span className="admin-eyebrow">NOW BIDDING</span>
                 <strong className="auction-current-bid">
                   {isActive ? formatPoints(auction.currentBidPoints) : '—'}
                 </strong>
@@ -355,25 +346,6 @@ export default function AuctionControl() {
           </div>
 
           <section className="auction-team-picker" aria-label="Select team to bid">
-            <div className="auction-team-picker-heading">
-              <div>
-                <p className="admin-eyebrow">SELECT TEAM TO BID</p>
-                <div className="auction-team-picker-title">
-                  <h2>Select bidding team</h2>
-                  {isRunning && <span>{eligibleTeams.length} eligible</span>}
-                </div>
-              </div>
-              <label className="auction-team-search">
-                <Search size={15} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={teamSearchTerm}
-                  onChange={(event) => setTeamSearchTerm(event.target.value)}
-                  placeholder="Search teams..."
-                  aria-label="Search teams"
-                />
-              </label>
-            </div>
             {filteredTeams.length > 0 ? (
               <div className="auction-team-grid">
                 {filteredTeams.map((team, index) => {
@@ -406,7 +378,7 @@ export default function AuctionControl() {
               </div>
             ) : (
               <p className="auction-team-picker-empty">
-                {teamSearchTerm.trim() ? 'No teams match your search.' : 'Add a team before starting the auction.'}
+                'Add a team before starting the auction.'
               </p>
             )}
             {isRunning && (
@@ -497,7 +469,7 @@ export default function AuctionControl() {
             {upcomingPlayers.length > 0 ? (
               <>
                 <ol className="auction-upcoming-list">
-                  {upcomingPlayers.slice(0, 3).map((player, index) => (
+                  {upcomingPlayers.slice(0, 4).map((player, index) => (
                     <li key={player.id}>
                       <span className="auction-upcoming-number">{String(index + 1).padStart(2, '0')}</span>
                       <div>
@@ -512,7 +484,7 @@ export default function AuctionControl() {
                   ))}
                 </ol>
                 <p className="auction-panel-footer">
-                  Showing {Math.min(3, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
+                  Showing {Math.min(4, upcomingPlayers.length)} of {upcomingPlayers.length} upcoming players
                 </p>
               </>
             ) : (
@@ -524,58 +496,6 @@ export default function AuctionControl() {
             )}
           </section>
 
-          <section className="auction-data-panel" aria-labelledby="auction-teams-heading">
-            <div className="auction-section-heading">
-              <div>
-                <p className="admin-eyebrow">TEAM STATUS</p>
-                <h2 id="auction-teams-heading">Teams &amp; budgets</h2>
-              </div>
-              <span className="auction-count-badge">{overview ? teams.length : '—'}</span>
-            </div>
-            {teams.length > 0 ? (
-              <div className="auction-team-table-wrap">
-                <table className="auction-team-table">
-                  <thead>
-                    <tr><th scope="col">Team</th><th scope="col">Roster</th><th scope="col">Budget remaining</th></tr>
-                  </thead>
-                  <tbody>
-                    {teams.map((team, index) => {
-                      const rosterNames = getRosterNames(team, playersById)
-                      const maxRosterSize = AUCTION_MAX_ROSTER_SIZE
-                      const rosterCount = Number(team.rosterCount ?? rosterNames.length)
-                      return (
-                        <tr key={team.id}>
-                          <td>
-                            <span className="auction-team-table-name">
-                              <span>{String(index + 1).padStart(2, '0')}</span>
-                              <strong>{team.teamName}</strong>
-                            </span>
-                          </td>
-                          <td>
-                            <span className="auction-team-table-roster">
-                              <span>{rosterCount}/{maxRosterSize}</span>
-                              <span
-                                className="auction-team-table-track"
-                                role="img"
-                                aria-label={`${rosterCount} of ${maxRosterSize} roster places filled`}
-                              >
-                                <span style={{ width: `${Math.min(100, (rosterCount / maxRosterSize) * 100)}%` }} />
-                              </span>
-                            </span>
-                          </td>
-                          <td><strong className="auction-team-table-budget">{formatPoints(team.remainingPoints)}</strong></td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="auction-panel-empty">{loadError && !overview
-                ? 'Team data is unavailable.'
-                : 'Add a team before starting the auction.'}</p>
-            )}
-          </section>
         </div>
       </main>
     </AdminShell>
