@@ -538,6 +538,30 @@
   object-fit: cover;
 }
 
+.admin-player-export-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #98501f;
+  border-radius: 8px;
+  background: #98501f;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-player-export-button:hover:not(:disabled) {
+  background: #7e4018;
+}
+
+.admin-player-export-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .admin-team-details-link {
   color: #98501f;
   text-decoration: none;

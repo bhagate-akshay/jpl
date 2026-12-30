@@ -1042,6 +1042,42 @@
   text-decoration: none;
 }
 
+.admin-team-details-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.admin-team-details-actions .live-team-back-link {
+  margin-bottom: 0;
+}
+
+.admin-team-export-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #98501f;
+  border-radius: 9px;
+  background: #98501f;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-team-export-button:hover:not(:disabled) {
+  background: #7e4018;
+}
+
+.admin-team-export-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .live-team-profile {
   display: flex;
   align-items: center;
