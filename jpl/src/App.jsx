@@ -8,6 +8,7 @@ import TeamForm from './pages/admin/TeamForm'
 import LiveAuction from './pages/auction/LiveAuction'
 import LivePlayers from './pages/auction/LivePlayers'
 import LiveTeamDetails from './pages/auction/LiveTeamDetails'
+import LiveAuctionScreen from './pages/auction/LiveAuctionScreen'
 import Login from './pages/Login'
 
 function App() {
@@ -37,6 +38,7 @@ function App() {
           element={<AdminRoute><AuctionControl /></AdminRoute>}
         />
         <Route path="/auction/live" element={<LiveAuction />} />
+        <Route path="/auction/live-screen" element={<LiveAuctionScreen />} />
         <Route path="/auction/live/players" element={<LivePlayers />} />
         <Route path="/auction/live/team/:teamId" element={<LiveTeamDetails />} />
         <Route path="/admin/players/upload" element={<Navigate to="/admin/players" replace />} />

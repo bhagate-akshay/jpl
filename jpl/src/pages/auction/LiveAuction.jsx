@@ -56,8 +56,6 @@ export default function LiveAuction() {
     ? upcomingPlayers.length + (currentPlayer ? 1 : 0)
     : upcomingPlayers.length
   const isLoading = overview === null && !errorMessage
-  const boardStatus = !overview && errorMessage ? 'unavailable' : auction.status
-
   return (
     <main className="live-auction-page">
       <header className="live-auction-header">
