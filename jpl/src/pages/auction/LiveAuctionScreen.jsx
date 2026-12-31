@@ -21,6 +21,7 @@ export default function LiveAuctionScreen() {
   const [overview, setOverview] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [soldCelebration, setSoldCelebration] = useState(null)
+  const [unsoldNotice, setUnsoldNotice] = useState(null)
   const previousPlayersRef = useRef(new Map())
 
   useEffect(() => subscribeAuctionOverview(
@@ -59,15 +60,26 @@ export default function LiveAuctionScreen() {
       const previousPlayer = previousPlayers.get(player.id)
       return previousPlayer?.status === 'auctioning' && player.status === 'sold'
     })
+    const unsoldPlayer = players.find((player) => {
+      const previousPlayer = previousPlayers.get(player.id)
+      return previousPlayer?.status === 'auctioning' && player.status === 'unsold'
+    })
 
     previousPlayersRef.current = new Map(players.map((player) => [player.id, player]))
-    if (!soldPlayer) return
+    if (soldPlayer) {
+      const soldTeam = teamsById.get(soldPlayer.teamId)
+      setUnsoldNotice(null)
+      setSoldCelebration({
+        player: soldPlayer,
+        team: soldTeam,
+      })
+      return
+    }
 
-    const soldTeam = teamsById.get(soldPlayer.teamId)
-    setSoldCelebration({
-      player: soldPlayer,
-      team: soldTeam,
-    })
+    if (unsoldPlayer) {
+      setSoldCelebration(null)
+      setUnsoldNotice(unsoldPlayer)
+    }
   }, [overview, players, teamsById])
 
   useEffect(() => {
@@ -75,6 +87,12 @@ export default function LiveAuctionScreen() {
     const timeoutId = window.setTimeout(() => setSoldCelebration(null), 4200)
     return () => window.clearTimeout(timeoutId)
   }, [soldCelebration])
+
+  useEffect(() => {
+    if (!unsoldNotice) return
+    const timeoutId = window.setTimeout(() => setUnsoldNotice(null), 3600)
+    return () => window.clearTimeout(timeoutId)
+  }, [unsoldNotice])
 
   return (
     <main className="live-screen">
@@ -132,6 +150,29 @@ export default function LiveAuctionScreen() {
             <span>to</span>
             <strong>{soldCelebration.team?.teamName || 'Winning team'}</strong>
             <b>{formatPoints(soldCelebration.player.soldFor)}</b>
+          </div>
+        </div>
+      )}
+      {unsoldNotice && (
+        <div className="live-screen-unsold-warning" role="status" aria-live="assertive">
+          <div className="live-screen-unsold-pulse" aria-hidden="true" />
+          <svg className="live-screen-unsold-wickets" viewBox="0 0 1200 700" aria-hidden="true">
+            <g className="live-screen-stumps">
+              <rect className="live-screen-stump-left" x="565" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-stump-middle" x="591" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-stump-right" x="617" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-bail live-screen-bail-left" x="568" y="102" width="64" height="10" rx="5" fill="#ffd54f" />
+            </g>
+            <circle className="live-screen-unsold-ball" cx="0" cy="0" r="24" fill="#d84b3f" />
+            <path className="live-screen-unsold-ball-seam" d="M-9-19 Q12-2 -9 19" />
+            <circle className="live-screen-unsold-impact" cx="600" cy="205" r="24" fill="none" stroke="#ffd54f" strokeWidth="8" />
+          </svg>
+          <div className="live-screen-unsold-card">
+            <CircleX size={48} aria-hidden="true" />
+            <p>UNSOLD</p>
+            <h1>{unsoldNotice.name}</h1>
+            <strong>Player remains unsold</strong>
+            <span>Moving to the next player</span>
           </div>
         </div>
       )}
