@@ -17,7 +17,6 @@ import { isTeamDeletable } from '../../utils/teamRules'
 const initialValues = {
   teamName: '',
   ownerPlayerId: '',
-  ownerEmail: '',
   ownerPlays: false,
   iconPlayerId: '',
   photoPath: '',
@@ -151,7 +150,6 @@ export default function TeamForm() {
     setValues({
       teamName: team.teamName || '',
       ownerPlayerId: team.ownerPlays ? team.ownerPlayerId || '' : '',
-      ownerEmail: team.ownerEmail || '',
       ownerPlays: team.ownerPlays === true,
       iconPlayerId: team.iconPlayerId || '',
       photoPath: team.photoUrl || '',
@@ -246,22 +244,19 @@ export default function TeamForm() {
             <input id="team-name" name="teamName" value={values.teamName} onChange={updateField} aria-invalid={Boolean(fieldErrors.teamName)} aria-describedby={fieldErrors.teamName ? 'team-name-error' : undefined} required />
             {fieldErrors.teamName && <p id="team-name-error" className="admin-form-field-error">{fieldErrors.teamName}</p>}
           </div>
-          <div className="admin-form-field">
-            <label htmlFor="team-owner-email">Owner email <span className="admin-form-help">(optional, private)</span></label>
-            <input id="team-owner-email" name="ownerEmail" type="email" value={values.ownerEmail} onChange={updateField} autoComplete="email" aria-invalid={Boolean(fieldErrors.ownerEmail)} aria-describedby={fieldErrors.ownerEmail ? 'team-owner-email-error' : undefined} />
-            {fieldErrors.ownerEmail && <p id="team-owner-email-error" className="admin-form-field-error">{fieldErrors.ownerEmail}</p>}
-          </div>
-          <div className="admin-form-field">
+          <div className="admin-form-field admin-team-photo-field">
             <label htmlFor="team-photo-path">Team photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <input id="team-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="team-name.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'team-photo-help team-photo-error' : 'team-photo-help'} required />
+            <div className="admin-team-photo-controls">
+              <input id="team-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="team-name.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'team-photo-help team-photo-error' : 'team-photo-help'} required />
+              {photo.value && !photoPreviewError && (
+                <div className="admin-photo-preview">
+                  <img src={resolvePhotoUrl(photo.value)} alt="Team photo preview" onError={() => setPhotoPreviewError(true)} />
+                  <span>Photo preview</span>
+                </div>
+              )}
+            </div>
             <p id="team-photo-help" className="admin-form-help">Place the image in public/assets/teams/. JPG, PNG, WebP, or AVIF.</p>
             {fieldErrors.photoPath && <p id="team-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
-            {photo.value && !photoPreviewError && (
-              <div className="admin-photo-preview">
-                <img src={resolvePhotoUrl(photo.value)} alt="Team photo preview" onError={() => setPhotoPreviewError(true)} />
-                <span>Photo preview</span>
-              </div>
-            )}
             {photo.value && photoPreviewError && <p className="admin-form-field-error">Photo not found at {photo.value}</p>}
           </div>
         </div>
@@ -277,21 +272,35 @@ export default function TeamForm() {
               {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
               {!loadError && !isLoading && !values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least one available player to assign an icon player.</p>}
             </div>
-            <label className="admin-form-checkbox">
-              <input name="ownerPlays" type="checkbox" checked={values.ownerPlays} onChange={updateField} />
-              <span>
-                Owner participates in the auction
-                <span className="admin-form-help">Adds the selected owner to the roster and deducts {AUCTION_OWNER_FEE_POINTS.toLocaleString()} points.</span>
-              </span>
-            </label>
             <div className="admin-form-field admin-team-owner-field">
               <label htmlFor="team-owner-player">Owner player {values.ownerPlays && <span className="admin-required-mark" aria-hidden="true">*</span>}</label>
-              <select id="team-owner-player" name="ownerPlayerId" value={values.ownerPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerPlayerId)} aria-describedby={fieldErrors.ownerPlayerId ? 'team-owner-player-error' : 'team-owner-player-help'} disabled={!values.ownerPlays} required={values.ownerPlays}>
-                <option value="">Select an available player</option>
-                {ownerPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-              </select>
+              <div className="admin-team-owner-select-row">
+                <select id="team-owner-player" name="ownerPlayerId" value={values.ownerPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.ownerPlayerId)} aria-describedby={fieldErrors.ownerPlayerId ? 'team-owner-player-error' : 'team-owner-player-help'} disabled={!values.ownerPlays} required={values.ownerPlays}>
+                  <option value="">Select an available player</option>
+                  {ownerPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+                </select>
+                <button
+                  className={`admin-owner-toggle ${values.ownerPlays ? 'is-on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={values.ownerPlays}
+                  aria-label="Owner plays"
+                  onClick={() => {
+                    updateField({
+                      target: {
+                        name: 'ownerPlays',
+                        value: !values.ownerPlays,
+                        type: 'checkbox',
+                        checked: !values.ownerPlays,
+                      },
+                    })
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </button>
+              </div>
               {fieldErrors.ownerPlayerId && <p id="team-owner-player-error" className="admin-form-field-error">{fieldErrors.ownerPlayerId}</p>}
-              {!fieldErrors.ownerPlayerId && <p id="team-owner-player-help" className="admin-form-help">{values.ownerPlays ? 'Reserved for this team; unavailable for auction.' : 'Enable owner participation to select a player.'}</p>}
+              {!fieldErrors.ownerPlayerId && <p id="team-owner-player-help" className="admin-form-help">{values.ownerPlays ? `On · Owner is reserved and ${AUCTION_OWNER_FEE_POINTS.toLocaleString()} points are deducted.` : 'Off · Owner is not playing.'}</p>}
               {!loadError && !isLoading && values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least two available players to assign both the owner and icon player.</p>}
             </div>
           </div>
@@ -305,7 +314,6 @@ export default function TeamForm() {
           </p>
         </div>
         <div className="admin-form-submit-row">
-          <p className="admin-form-submit-note">Team owner email addresses are stored privately.</p>
           <div className="admin-form-submit-actions">
             <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
               Clear

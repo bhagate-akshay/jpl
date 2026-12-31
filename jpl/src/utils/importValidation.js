@@ -5,8 +5,6 @@ export const normalizeName = (name) =>
 
 export const nameDocumentId = (normalizedName) => `name_${encodeURIComponent(normalizedName)}`
 
-const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-
 export function resolvePhotoUrl(photoUrl) {
   if (typeof photoUrl !== 'string' || !photoUrl.startsWith('/assets/')) return photoUrl
   return `${import.meta.env?.BASE_URL || '/'}${photoUrl.slice(1)}`
@@ -87,7 +85,6 @@ export function validatePlayerForm(values) {
 export function validateTeamForm(values, availablePlayers) {
   const errors = {}
   const teamName = values.teamName.trim()
-  const ownerEmail = values.ownerEmail.trim()
   const ownerPlayer = availablePlayers.find((player) => player.id === values.ownerPlayerId)
   const iconPlayer = availablePlayers.find((player) => player.id === values.iconPlayerId)
   const photo = normalizePhotoPath(values.photoPath, 'teams')
@@ -98,7 +95,6 @@ export function validateTeamForm(values, availablePlayers) {
   if (values.ownerPlays && !ownerPlayer) {
     errors.ownerPlayerId = 'Choose an available player as the team owner.'
   }
-  if (ownerEmail && !isValidEmail(ownerEmail)) errors.ownerEmail = 'Enter a valid email address.'
   if (!iconPlayer) errors.iconPlayerId = 'Choose an available icon player.'
   else if (values.ownerPlays && ownerPlayer && ownerPlayer.id === iconPlayer.id) {
     errors.iconPlayerId = 'The owner and icon player must be different players.'
@@ -114,7 +110,6 @@ export function validateTeamForm(values, availablePlayers) {
       normalizedName: normalizeName(teamName),
       ownerPlayerId: values.ownerPlays ? ownerPlayer.id : null,
       ownerName: values.ownerPlays ? ownerPlayer.name : '',
-      ownerEmail,
       ownerPlays: values.ownerPlays,
       iconPlayerId: iconPlayer.id,
       iconPlayerName: iconPlayer.name,

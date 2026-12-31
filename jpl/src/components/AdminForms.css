@@ -286,6 +286,37 @@
   font-size: 13.2px;
 }
 
+.admin-team-photo-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-team-photo-field {
+  grid-column: 2 / -1;
+  align-self: start;
+}
+
+.admin-team-photo-controls #team-photo-path {
+  grid-column: 1;
+}
+
+.admin-team-photo-controls .admin-photo-preview {
+  grid-column: 2;
+  min-height: 46px;
+  margin-top: 0;
+}
+
+.admin-team-photo-controls .admin-photo-preview img {
+  width: 46px;
+  height: 46px;
+}
+
+.admin-team-photo-controls:has(.admin-photo-preview) {
+  align-items: start;
+}
+
 #player-photo-file {
   position: absolute;
   width: 1px;
@@ -391,6 +422,57 @@
   gap: 14px;
 }
 
+.admin-team-owner-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-owner-toggle {
+  display: inline-flex;
+  width: 54px;
+  min-height: 28px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3px;
+  border: 1px solid #b9b9b9;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #dadada 0%, #aeb0b2 52%, #85878a 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.75),
+    inset 0 -2px 4px rgba(63, 63, 63, 0.25),
+    0 3px 7px rgba(72, 72, 72, 0.22);
+  cursor: pointer;
+}
+
+.admin-owner-toggle > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid #d9edf6;
+  background: linear-gradient(145deg, #fff 0%, #f5f5f5 48%, #d8dde1 100%);
+  box-shadow:
+    inset 1px 1px 2px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 3px rgba(95, 108, 118, 0.22),
+    0 2px 4px rgba(0, 48, 82, 0.35);
+  transition: transform 180ms ease;
+}
+
+.admin-owner-toggle.is-on {
+  justify-content: flex-end;
+  border-color: #73d68b;
+  background: linear-gradient(145deg, #75dc8c 0%, #35ae55 52%, #19783a 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.75),
+    inset 0 -2px 4px rgba(16, 91, 41, 0.28),
+    0 3px 7px rgba(35, 120, 58, 0.25);
+}
+
+.admin-owner-toggle.is-on > span {
+  border-color: #eefaff;
+}
+
 .admin-rule-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -399,8 +481,8 @@
 
 .admin-rule-summary-item {
   display: grid;
-  gap: 3px;
-  padding: 8px 10px;
+  gap: 1px;
+  padding: 5px 8px;
   border: 1px solid #f0e7dc;
   border-radius: 10px;
   background: #fff;
@@ -441,6 +523,7 @@
 
 .admin-form-submit-actions {
   display: inline-flex;
+  margin-left: auto;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
@@ -742,6 +825,15 @@
     grid-template-columns: 1fr;
     gap: 18px;
     padding: 22px 18px;
+  }
+
+  .admin-team-photo-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-team-photo-controls #team-photo-path,
+  .admin-team-photo-controls .admin-photo-preview {
+    grid-column: auto;
   }
 
   .admin-player-photo-main {
