@@ -17,7 +17,6 @@ import {
 import { Link } from 'react-router-dom'
 import AdminShell from '../../components/AdminShell'
 import {
-  applyAuctionPointUpdates,
   clearAuctionData,
   finishAuction,
   markCurrentPlayerUnsold,
@@ -37,8 +36,6 @@ import {
   AUCTION_MIN_ROSTER_SIZE,
   AUCTION_MINIMUM_PLAYER_BASE_POINTS,
   AUCTION_OPENING_BID_POINTS,
-  AUCTION_OWNER_FEE_POINTS,
-  AUCTION_TEAM_BUDGET_POINTS,
   canTeamPlaceAuctionBid,
   getAuctionBidIncrement,
   getRosterReservePoints,
@@ -61,7 +58,6 @@ export default function AuctionControl() {
   const [showSellModal, setShowSellModal] = useState(false)
   const [showUnsoldModal, setShowUnsoldModal] = useState(false)
   const [showResetModal, setShowResetModal] = useState(false)
-  const [showPointsModal, setShowPointsModal] = useState(false)
   const isActing = activeAction !== ''
 
   useEffect(() => subscribeAuctionOverview(
@@ -174,20 +170,6 @@ export default function AuctionControl() {
     )
   }
 
-  const handleApplyPointUpdates = () => {
-    setShowPointsModal(true)
-  }
-
-  const confirmApplyPointUpdates = () => {
-    setShowPointsModal(false)
-    void runAction(
-      applyAuctionPointUpdates,
-      ({ playersUpdated, teamsUpdated, currentBidUpdated }) =>
-        `Updated ${playersUpdated} player base values and ${teamsUpdated} team policies to ${AUCTION_MIN_ROSTER_SIZE}-${AUCTION_MAX_ROSTER_SIZE} players${currentBidUpdated ? `; current opening bid set to ${AUCTION_OPENING_BID_POINTS.toLocaleString()}` : ''}. Existing data and auction progress were preserved.`,
-      'points',
-    )
-  }
-
   const remainingCount = isActive
     ? upcomingPlayers.length + (currentPlayer ? 1 : 0)
     : auction.status === 'idle'
@@ -205,16 +187,6 @@ export default function AuctionControl() {
             <p>Run live bidding and track every team’s roster and budget.</p>
           </div>
           <div className="auction-heading-actions">
-            {(teams.length > 0 || players.length > 0) && (
-              <button
-                className="auction-budget-button"
-                type="button"
-                onClick={handleApplyPointUpdates}
-                disabled={!overview || isActing}
-              >
-                {activeAction === 'points' ? 'Updating points...' : 'Apply point updates'}
-              </button>
-            )}
             <button
               className="auction-reset-button"
               type="button"
@@ -358,51 +330,6 @@ export default function AuctionControl() {
                 >
                   <RotateCcw size={15} aria-hidden="true" />
                   {activeAction === 'reset' ? 'Resetting...' : 'Reset auction'}
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {showPointsModal && (
-          <div className="auction-modal-backdrop" role="presentation" onMouseDown={(event) => {
-            if (event.currentTarget === event.target) setShowPointsModal(false)
-          }}>
-            <section className="auction-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="points-modal-title">
-              <button
-                className="auction-modal-close"
-                type="button"
-                onClick={() => setShowPointsModal(false)}
-                aria-label="Close confirmation"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-              <span className="auction-modal-icon"><Shield size={28} aria-hidden="true" /></span>
-              <p className="admin-eyebrow">APPLY POINT UPDATES</p>
-              <h2 id="points-modal-title">Update auction rules and points?</h2>
-              <p>
-                Players will use a {AUCTION_OPENING_BID_POINTS.toLocaleString()}-point base value. Teams will use {AUCTION_TEAM_BUDGET_POINTS.toLocaleString()} points, with {AUCTION_OWNER_FEE_POINTS.toLocaleString()} deducted for an owner player, and rosters will allow {AUCTION_MIN_ROSTER_SIZE}-{AUCTION_MAX_ROSTER_SIZE} players.
-              </p>
-              <p>
-                Existing records and auction progress are preserved. A current opening bid changes only when no team has bid.
-              </p>
-              <div className="auction-modal-actions">
-                <button
-                  className="auction-modal-cancel"
-                  type="button"
-                  onClick={() => setShowPointsModal(false)}
-                  disabled={isActing}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="auction-modal-confirm"
-                  type="button"
-                  onClick={confirmApplyPointUpdates}
-                  disabled={isActing}
-                >
-                  <Check size={15} aria-hidden="true" />
-                  {activeAction === 'points' ? 'Updating...' : 'Apply updates'}
                 </button>
               </div>
             </section>
