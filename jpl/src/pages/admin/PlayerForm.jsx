@@ -6,7 +6,12 @@ import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePaginati
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
-import { AUCTION_BID_INCREMENT_POINTS, AUCTION_OPENING_BID_POINTS } from '../../utils/auctionRules'
+import {
+  AUCTION_BID_INCREMENT_AFTER_10000_POINTS,
+  AUCTION_BID_INCREMENT_POINTS,
+  AUCTION_BID_INCREMENT_THRESHOLD_POINTS,
+  AUCTION_OPENING_BID_POINTS,
+} from '../../utils/auctionRules'
 
 const initialValues = {
   name: '',
@@ -313,7 +318,11 @@ export default function PlayerForm() {
             <span className="admin-summary-value" aria-hidden="true">{AUCTION_OPENING_BID_POINTS.toLocaleString()}</span>
             <div className="admin-summary-copy">
               <strong>Opening bid</strong>
-              <span>Fixed base price. Bids increase in {AUCTION_BID_INCREMENT_POINTS.toLocaleString()}-point increments.</span>
+              <span>
+                Fixed base price. Bids increase by {AUCTION_BID_INCREMENT_POINTS.toLocaleString()} points through{' '}
+                {AUCTION_BID_INCREMENT_THRESHOLD_POINTS.toLocaleString()}, then by{' '}
+                {AUCTION_BID_INCREMENT_AFTER_10000_POINTS.toLocaleString()} points.
+              </span>
             </div>
             <span className="admin-summary-total">POINTS</span>
           </div>

@@ -196,9 +196,11 @@ test('team owner player is optional unless the owner participates', () => {
   assert.match(ownerPlaying.errors.ownerPlayerId, /Choose an available player/)
 })
 
-test('auction bids start at 1000 and increase by 1000 within team limits', () => {
+test('auction bids start at 1000, increase by 1000 through 10000, and by 2000 after', () => {
   assert.equal(getNextAuctionBid({ currentTeamId: null, currentBidPoints: 1000 }), 1000)
   assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 1000 }), 2000)
+  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 9000 }), 10000)
+  assert.equal(getNextAuctionBid({ currentTeamId: 'team-1', currentBidPoints: 10000 }), 12000)
 
   const team = { rosterCount: 8, maxRosterSize: 10, remainingPoints: 2000 }
   assert.equal(canTeamPlaceAuctionBid(team, 2000), true)

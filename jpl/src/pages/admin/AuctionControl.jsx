@@ -31,6 +31,8 @@ import {
 } from '../../services/auctionService'
 import {
   AUCTION_BID_INCREMENT_POINTS,
+  AUCTION_BID_INCREMENT_AFTER_10000_POINTS,
+  AUCTION_BID_INCREMENT_THRESHOLD_POINTS,
   AUCTION_MAX_ROSTER_SIZE,
   AUCTION_MIN_ROSTER_SIZE,
   AUCTION_MINIMUM_PLAYER_BASE_POINTS,
@@ -38,6 +40,7 @@ import {
   AUCTION_OWNER_FEE_POINTS,
   AUCTION_TEAM_BUDGET_POINTS,
   canTeamPlaceAuctionBid,
+  getAuctionBidIncrement,
   getRosterReservePoints,
   getNextAuctionBid,
 } from '../../utils/auctionRules'
@@ -438,7 +441,7 @@ export default function AuctionControl() {
                     ? 'Add at least one team before starting the auction.'
                     : availablePlayers.length === 0
                       ? 'Add available players before starting the auction.'
-                        : `${availablePlayers.length} available players · opening bid ${AUCTION_OPENING_BID_POINTS.toLocaleString()} pts · +${AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts per bid.`}
+                        : `${availablePlayers.length} available players · opening bid ${AUCTION_OPENING_BID_POINTS.toLocaleString()} pts · +${AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts through ${AUCTION_BID_INCREMENT_THRESHOLD_POINTS.toLocaleString()}, then +${AUCTION_BID_INCREMENT_AFTER_10000_POINTS.toLocaleString()} pts.`}
                 </p>
               </div>
             </div>
@@ -587,7 +590,9 @@ export default function AuctionControl() {
           <div className="auction-next-bid">
             <span>Next bid</span>
             <strong>{formatPoints(nextBidPoints)}</strong>
-            <small>+{AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts per bid</small>
+            <small>
+              +{getAuctionBidIncrement(auction.currentBidPoints).toLocaleString()} pts per bid
+            </small>
           </div>
           <button
             className="auction-primary-button auction-bid-button"

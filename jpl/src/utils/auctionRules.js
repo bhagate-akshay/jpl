@@ -1,14 +1,22 @@
 export const AUCTION_OPENING_BID_POINTS = 1000
 export const AUCTION_BID_INCREMENT_POINTS = 1000
+export const AUCTION_BID_INCREMENT_AFTER_10000_POINTS = 2000
+export const AUCTION_BID_INCREMENT_THRESHOLD_POINTS = 10000
 export const AUCTION_MINIMUM_PLAYER_BASE_POINTS = AUCTION_OPENING_BID_POINTS
 export const AUCTION_TEAM_BUDGET_POINTS = 70000
 export const AUCTION_OWNER_FEE_POINTS = 10000
 export const AUCTION_MIN_ROSTER_SIZE = 8
 export const AUCTION_MAX_ROSTER_SIZE = 9
 
+export function getAuctionBidIncrement(currentBidPoints) {
+  return Number(currentBidPoints) >= AUCTION_BID_INCREMENT_THRESHOLD_POINTS
+    ? AUCTION_BID_INCREMENT_AFTER_10000_POINTS
+    : AUCTION_BID_INCREMENT_POINTS
+}
+
 export function getNextAuctionBid(auction) {
   return auction.currentTeamId
-    ? Number(auction.currentBidPoints) + AUCTION_BID_INCREMENT_POINTS
+    ? Number(auction.currentBidPoints) + getAuctionBidIncrement(auction.currentBidPoints)
     : AUCTION_OPENING_BID_POINTS
 }
 

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { CircleCheck, CircleX, Gavel, Trophy, UsersRound } from 'lucide-react'
 import { subscribeAuctionOverview } from '../../services/auctionService'
 import {
-  AUCTION_BID_INCREMENT_POINTS,
   AUCTION_OPENING_BID_POINTS,
+  getAuctionBidIncrement,
 } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
@@ -105,7 +105,7 @@ export default function LiveAuctionScreen() {
                   <span className="live-screen-leading-icon"><Trophy size={24} aria-hidden="true" /></span>
                   <span>
                     <small>NEXT BID INCREASE</small>
-                    <b>{AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts</b>
+                    <b>{getAuctionBidIncrement(auction.currentBidPoints).toLocaleString()} pts</b>
                   </span>
                 </div>
                 {auction.status === 'paused' && (
