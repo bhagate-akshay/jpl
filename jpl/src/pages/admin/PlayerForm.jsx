@@ -39,6 +39,7 @@ export default function PlayerForm() {
   const [isSaving, setIsSaving] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [photoPreviewError, setPhotoPreviewError] = useState(false)
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('')
 
   const filteredPlayers = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
@@ -82,6 +83,19 @@ export default function PlayerForm() {
     setErrorMessage('')
     setSuccessMessage('')
     if (name === 'photoPath') setPhotoPreviewError(false)
+  }
+
+  const browsePlayerPhoto = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setSelectedPhotoUrl((currentUrl) => {
+      if (currentUrl) URL.revokeObjectURL(currentUrl)
+      return URL.createObjectURL(file)
+    })
+    setValues((current) => ({ ...current, photoPath: file.name }))
+    setFieldErrors((current) => ({ ...current, photoPath: '' }))
+    setPhotoPreviewError(false)
   }
 
   const refreshPlayers = async () => {
@@ -163,6 +177,10 @@ export default function PlayerForm() {
     setFieldErrors({})
     setErrorMessage('')
     setPhotoPreviewError(false)
+    setSelectedPhotoUrl((currentUrl) => {
+      if (currentUrl) URL.revokeObjectURL(currentUrl)
+      return ''
+    })
   }
 
   const startEdit = (player) => {
@@ -179,6 +197,7 @@ export default function PlayerForm() {
     setErrorMessage('')
     setSuccessMessage('')
     setPhotoPreviewError(false)
+    setSelectedPhotoUrl('')
   }
 
   const handleSubmit = async (event) => {
@@ -199,6 +218,10 @@ export default function PlayerForm() {
       setEditingPlayerId(null)
       setValues(initialValues)
       setPhotoPreviewError(false)
+      setSelectedPhotoUrl((currentUrl) => {
+        if (currentUrl) URL.revokeObjectURL(currentUrl)
+        return ''
+      })
       setFieldErrors({})
       setSuccessMessage(editingPlayerId
         ? 'Player details updated successfully.'
@@ -304,11 +327,18 @@ export default function PlayerForm() {
           <div className="admin-form-field">
             <label htmlFor="player-photo-path">Photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
             <input id="player-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="abc.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'player-photo-help player-photo-error' : 'player-photo-help'} required />
-            <p id="player-photo-help" className="admin-form-help">abc.jpg is used by default. To use another image, rename it in public/assets/players/ and enter the new filename here.</p>
+            <input
+              id="player-photo-file"
+              type="file"
+              accept="image/*"
+              onChange={browsePlayerPhoto}
+            />
+            <label htmlFor="player-photo-file" className="admin-photo-browse-button">Browse image</label>
+            <p id="player-photo-help" className="admin-form-help">Select an image to fill the filename. The selected image must also be available in public/assets/players/ before it can be used in saved player records.</p>
             {fieldErrors.photoPath && <p id="player-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
-            {photo.value && !photoPreviewError && (
+            {(selectedPhotoUrl || photo.value) && !photoPreviewError && (
               <div className="admin-photo-preview">
-                <img src={resolvePhotoUrl(photo.value)} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
+                <img src={selectedPhotoUrl || resolvePhotoUrl(photo.value)} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
                 <span>Photo preview</span>
               </div>
             )}

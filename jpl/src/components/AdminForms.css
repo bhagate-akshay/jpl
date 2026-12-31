@@ -253,6 +253,35 @@
   font-size: 13.2px;
 }
 
+#player-photo-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.admin-photo-browse-button {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #98501f;
+  border-radius: 8px;
+  background: #fff8ed;
+  color: #98501f;
+  cursor: pointer;
+  font-size: 13.2px;
+  font-weight: 700;
+}
+
+.admin-photo-browse-button:hover {
+  background: #ffefd8;
+}
+
 .admin-photo-preview img {
   width: 58px;
   height: 58px;
