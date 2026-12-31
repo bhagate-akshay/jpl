@@ -259,7 +259,7 @@
   border: 1px solid #f0e2cf;
   border-radius: 10px;
   background: #fff8ed;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .admin-form-summary {
@@ -535,7 +535,7 @@
   border: 1px solid #f0e2cf;
   border-radius: 9px;
   background: #fff5e5;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .admin-player-export-button {
@@ -595,7 +595,7 @@
   height: 25px;
   flex: 0 0 auto;
   border-radius: 7px;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .admin-player-status {

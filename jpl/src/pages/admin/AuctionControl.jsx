@@ -225,6 +225,10 @@ export default function AuctionControl() {
               <ExternalLink size={15} aria-hidden="true" />
               Open live board
             </Link>
+            <Link className="auction-live-link" to="/auction/live-screen" target="_blank" rel="noreferrer">
+              <ExternalLink size={15} aria-hidden="true" />
+              Open live screen
+            </Link>
           </div>
         </div>
 
