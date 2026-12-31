@@ -1,7 +1,7 @@
 # Cricket Auction
 
 React and Firebase app for managing a cricket player auction.
-
+test
 ## Run locally
 
 ```sh
