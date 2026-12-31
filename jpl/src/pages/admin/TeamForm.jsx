@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AdminFormLayout from '../../components/AdminFormLayout'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
@@ -26,7 +25,6 @@ export default function TeamForm() {
   const [values, setValues] = useState(initialValues)
   const [teams, setTeams] = useState([])
   const [players, setPlayers] = useState([])
-  const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [availablePlayers, setAvailablePlayers] = useState([])
   const [editingTeamId, setEditingTeamId] = useState(null)
@@ -65,18 +63,9 @@ export default function TeamForm() {
     player.id !== editedTeam?.ownerPlayerId,
   )
   const minimumPlayerChoices = values.ownerPlays ? 2 : 1
-  const filteredTeams = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase()
-    if (!query) return teams
-
-    return teams.filter((team) =>
-      [team.teamName, team.ownerName, team.iconPlayerName]
-        .some((value) => String(value || '').toLowerCase().includes(query)),
-    )
-  }, [searchTerm, teams])
-  const pageCount = Math.max(1, Math.ceil(filteredTeams.length / TABLE_PAGE_SIZE))
+  const pageCount = Math.max(1, Math.ceil(teams.length / TABLE_PAGE_SIZE))
   const visiblePage = Math.min(currentPage, pageCount)
-  const visibleTeams = filteredTeams.slice(
+  const visibleTeams = teams.slice(
     (visiblePage - 1) * TABLE_PAGE_SIZE,
     visiblePage * TABLE_PAGE_SIZE,
   )
@@ -334,21 +323,6 @@ export default function TeamForm() {
         <div className="admin-list-heading">
           <h2 id="existing-teams-heading">Existing teams</h2>
           <div className="admin-list-tools">
-            {!isLoading && teams.length > 0 && (
-              <label className="admin-list-search">
-                <Search size={14} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => {
-                    setSearchTerm(event.target.value)
-                    setCurrentPage(1)
-                  }}
-                  placeholder="Search teams"
-                  aria-label="Search teams"
-                />
-              </label>
-            )}
             <span className="admin-list-count">{isLoading ? '...' : teams.length}</span>
           </div>
         </div>
@@ -356,80 +330,85 @@ export default function TeamForm() {
           <p className="admin-table-state admin-table-empty">Loading teams...</p>
         ) : teams.length === 0 ? (
           <p className="admin-table-state admin-table-empty">No teams have been added yet.</p>
-        ) : filteredTeams.length === 0 ? (
-          <p className="admin-table-state admin-table-empty">No teams match “{searchTerm}”.</p>
         ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-data-table">
-              <thead>
-                <tr><th>Team</th><th>Owner</th><th>Icon player</th><th>Owner playing</th><th>Roster</th><th>Points remaining</th><th>Actions</th></tr>
-              </thead>
-              <tbody>
-                {visibleTeams.map((team) => {
-                  const owner = players.find((player) => player.id === team.ownerPlayerId)
-                  const iconPlayer = players.find((player) => player.id === team.iconPlayerId)
-                  return (
-                    <tr key={team.id}>
-                      <td>
-                        <Link className="admin-table-person admin-team-details-link" to={`/admin/teams/${encodeURIComponent(team.id)}`}>
-                          {team.photoUrl && <img src={resolvePhotoUrl(team.photoUrl)} alt="" />}
-                          {team.teamName}
-                        </Link>
-                      </td>
-                      <td>
-                        <span className="admin-table-person">
+          <div className="admin-team-card-grid">
+            {visibleTeams.map((team) => {
+              const owner = players.find((player) => player.id === team.ownerPlayerId)
+              const iconPlayer = players.find((player) => player.id === team.iconPlayerId)
+              return (
+                <article className="admin-team-card" key={team.id}>
+                  <Link
+                    className="admin-team-card-heading"
+                    to={`/admin/teams/${encodeURIComponent(team.id)}`}
+                  >
+                    {team.photoUrl
+                      ? <img src={resolvePhotoUrl(team.photoUrl)} alt="" />
+                      : <span>{team.teamName?.slice(0, 1).toUpperCase()}</span>}
+                    <h3>{team.teamName}</h3>
+                  </Link>
+                  <dl className="admin-team-card-details">
+                    <div>
+                      <dt>Owner</dt>
+                      <dd>
+                        <span className="admin-team-card-person">
                           {owner?.photoUrl && <img src={resolvePhotoUrl(owner.photoUrl)} alt="" />}
                           {team.ownerName || 'Not assigned'}
                         </span>
-                      </td>
-                      <td>
-                        <span className="admin-table-person">
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Icon player</dt>
+                      <dd>
+                        <span className="admin-team-card-person">
                           {iconPlayer?.photoUrl && <img src={resolvePhotoUrl(iconPlayer.photoUrl)} alt="" />}
                           {team.iconPlayerName || 'Not assigned'}
                         </span>
-                      </td>
-                      <td>{team.ownerPlays ? `Yes (${AUCTION_OWNER_FEE_POINTS.toLocaleString()} pts)` : 'No'}</td>
-                      <td>
-                        <div className="admin-team-roster">
-                          <strong>{team.rosterCount} / {AUCTION_MAX_ROSTER_SIZE} players</strong>
-                        </div>
-                      </td>
-                      <td>{team.remainingPoints?.toLocaleString() ?? '—'} pts</td>
-                      <td>
-                        <div className="admin-table-actions">
-                          <button
-                            className="admin-row-action"
-                            type="button"
-                            onClick={() => startEdit(team)}
-                            disabled={isSaving || deletingTeamId !== null}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="admin-row-action admin-row-action-danger"
-                            type="button"
-                            onClick={() => handleDelete(team)}
-                            disabled={!isTeamDeletable(team) || isSaving || deletingTeamId !== null}
-                            title={isTeamDeletable(team) ? 'Delete team' : 'Teams with auction players or spending cannot be deleted'}
-                            aria-label={`Delete ${team.teamName}`}
-                          >
-                            {deletingTeamId === team.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Owner playing</dt>
+                      <dd>{team.ownerPlays ? `Yes (${AUCTION_OWNER_FEE_POINTS.toLocaleString()} pts)` : 'No'}</dd>
+                    </div>
+                    <div>
+                      <dt>Roster</dt>
+                      <dd>{team.rosterCount} / {AUCTION_MAX_ROSTER_SIZE} players</dd>
+                    </div>
+                    <div>
+                      <dt>Points remaining</dt>
+                      <dd>{team.remainingPoints?.toLocaleString() ?? '—'} pts</dd>
+                    </div>
+                  </dl>
+                  <div className="admin-team-card-actions">
+                    <button
+                      className="admin-row-action"
+                      type="button"
+                      onClick={() => startEdit(team)}
+                      disabled={isSaving || deletingTeamId !== null}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="admin-row-action admin-row-action-danger"
+                      type="button"
+                      onClick={() => handleDelete(team)}
+                      disabled={!isTeamDeletable(team) || isSaving || deletingTeamId !== null}
+                      title={isTeamDeletable(team) ? 'Delete team' : 'Teams with auction players or spending cannot be deleted'}
+                      aria-label={`Delete ${team.teamName}`}
+                    >
+                      {deletingTeamId === team.id ? 'Deleting...' : 'Delete'}
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         )}
-        {!isLoading && !loadError && filteredTeams.length > 0 && (
+        {!isLoading && !loadError && teams.length > 0 && (
           <TablePagination
             currentPage={visiblePage}
             itemLabel="teams"
             onPageChange={setCurrentPage}
-            totalItems={filteredTeams.length}
+            totalItems={teams.length}
           />
         )}
       </section>

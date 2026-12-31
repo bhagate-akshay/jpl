@@ -738,40 +738,136 @@
   opacity: 0.65;
 }
 
-.admin-team-details-link {
-  color: #98501f;
+.admin-team-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px;
+}
+
+.admin-team-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px;
+  border: 1px solid #eddfcd;
+  border-radius: 12px;
+  background: #fffdfa;
+}
+
+.admin-team-card-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1e8dd;
+  color: #493626;
   text-decoration: none;
 }
 
-.admin-team-details-link:hover {
+.admin-team-card-heading > img,
+.admin-team-card-heading > span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #f0e2cf;
+  border-radius: 10px;
+  background: #fff5e5;
+  color: #984918;
+  font-size: 17px;
+  font-weight: 800;
+  object-fit: contain;
+}
+
+.admin-team-card-heading:hover h3 {
+  color: #98501f;
   text-decoration: underline;
 }
 
-.admin-team-roster {
-  display: grid;
-  min-width: 190px;
-  gap: 7px;
+.admin-team-card-heading h3 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-.admin-team-roster-names {
+.admin-team-card-details {
   display: grid;
-  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 8px;
+  margin: 0;
+  padding: 8px 0;
 }
 
-.admin-team-roster-names span {
-  display: inline-flex;
+.admin-team-card-details > div {
+  min-width: 0;
+}
+
+.admin-team-card-details > div:nth-child(-n + 2) {
+  display: flex;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 7px;
-  color: #786958;
-  font-size: 12px;
+  gap: 4px;
 }
 
-.admin-team-roster-names img {
-  width: 25px;
-  height: 25px;
+.admin-team-card-details > div:nth-child(-n + 2) dt {
   flex: 0 0 auto;
+  margin: 0;
+  text-transform: none;
+}
+
+.admin-team-card-details > div:nth-child(-n + 2) dt::after {
+  content: ":";
+}
+
+.admin-team-card-details dt {
+  margin-bottom: 2px;
+  color: #827464;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-team-card-details dd {
+  min-width: 0;
+  margin: 0;
+  color: #493626;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.admin-team-card-person {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-team-card-person img {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 1px solid #f0e2cf;
   border-radius: 7px;
+  background: #fff5e5;
   object-fit: contain;
+}
+
+.admin-team-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #f1e8dd;
 }
 
 .admin-player-status {
@@ -843,6 +939,12 @@
   line-height: 1.6;
 }
 
+@media (max-width: 900px) {
+  .admin-team-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 700px) {
   .admin-page-heading {
     align-items: flex-start;
@@ -886,6 +988,15 @@
 
   .admin-team-rules {
     padding: 18px;
+  }
+
+  .admin-team-card-grid {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .admin-team-card {
+    padding: 10px;
   }
 
   .admin-team-owner-settings {
@@ -935,8 +1046,13 @@
     grid-template-columns: 1fr;
   }
 
+  .admin-team-card-grid {
+    grid-template-columns: 1fr;
+  }
+
   .admin-data-table th,
   .admin-data-table td {
     padding: 11px 12px;
   }
+
 }
