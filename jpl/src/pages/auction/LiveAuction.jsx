@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CircleDollarSign, Gavel, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subscribeAuctionOverview } from '../../services/auctionService'
+import AuctionResultAnimation from './AuctionResultAnimation'
 import {
   AUCTION_MAX_ROSTER_SIZE,
   AUCTION_MIN_ROSTER_SIZE,
@@ -58,6 +59,7 @@ export default function LiveAuction() {
   const isLoading = overview === null && !errorMessage
   return (
     <main className="live-auction-page">
+      <AuctionResultAnimation players={players} teams={teams} />
       <header className="live-auction-header">
         <Link className="live-auction-brand" to="/">
           <span className="live-auction-brand-mark"><Gavel size={24} strokeWidth={1.8} aria-hidden="true" /></span>

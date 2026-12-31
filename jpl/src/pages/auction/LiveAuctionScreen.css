@@ -43,10 +43,13 @@
   position: relative;
   z-index: 2;
   display: grid;
-  min-width: min(520px, calc(100vw - 40px));
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(520px, calc(100vw - 36px));
+  max-width: calc(100vw - 36px);
   justify-items: center;
-  gap: 8px;
-  padding: 38px;
+  gap: 12px;
+  padding: 48px clamp(20px, 5vw, 44px) 36px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.12);
@@ -54,6 +57,8 @@
   animation: live-screen-sold-card-in 650ms cubic-bezier(.2,.85,.2,1.25) both;
   backdrop-filter: blur(12px);
   color: #fff;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  text-align: center;
 }
 
 .live-screen-sold-card::before {
@@ -102,23 +107,30 @@
   color: #d9f8e2;
   font-weight: 850;
   letter-spacing: 0.18em;
+  line-height: 1.35;
 }
 
 .live-screen-sold-card h1 {
-  margin: 2px 0;
-  font-size: clamp(34px, 6vw, 72px);
+  max-width: 100%;
+  margin: 2px 0 0;
+  font-size: clamp(20px, 5vw, 64px);
+  line-height: 1.08;
+  white-space: nowrap;
   text-align: center;
 }
 
 .live-screen-sold-card strong {
   color: #ffd54f;
   font-size: clamp(24px, 4vw, 46px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
 .live-screen-sold-card b {
-  margin-top: 8px;
+  margin-top: 2px;
   font-size: clamp(18px, 3vw, 30px);
+  line-height: 1.2;
 }
 
 .live-screen-cricket-hit {
@@ -228,10 +240,13 @@
   position: relative;
   z-index: 2;
   display: grid;
-  min-width: min(520px, calc(100vw - 40px));
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(520px, calc(100vw - 36px));
+  max-width: calc(100vw - 36px);
   justify-items: center;
-  gap: 8px;
-  padding: 38px;
+  gap: 12px;
+  padding: 40px clamp(20px, 5vw, 44px) 36px;
   border: 1px solid rgba(255, 210, 180, 0.38);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.09);
@@ -239,6 +254,8 @@
   color: #fff;
   animation: live-screen-unsold-card-in 480ms ease-out both;
   backdrop-filter: blur(12px);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  text-align: center;
 }
 
 .live-screen-unsold-card > svg {
@@ -247,28 +264,34 @@
 }
 
 .live-screen-unsold-card p {
-  margin: 2px 0 0;
+  margin: 0;
   color: #ffd0b9;
   font-size: 18px;
   font-weight: 900;
   letter-spacing: 0.22em;
+  line-height: 1.35;
 }
 
 .live-screen-unsold-card h1 {
-  margin: 2px 0;
-  font-size: clamp(34px, 6vw, 72px);
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(20px, 5vw, 64px);
+  line-height: 1.08;
+  white-space: nowrap;
   text-align: center;
 }
 
 .live-screen-unsold-card strong {
   color: #ffd54f;
   font-size: clamp(20px, 3vw, 34px);
+  line-height: 1.2;
 }
 
 .live-screen-unsold-card span {
   color: #f1d8ce;
   font-size: 14px;
   letter-spacing: 0.08em;
+  line-height: 1.4;
 }
 
 .live-screen-unsold-pulse {
