@@ -832,9 +832,249 @@
   color: var(--live-muted);
 }
 
+.live-screen-pre-auction {
+  position: relative;
+  display: grid;
+  min-height: 470px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
+  align-items: center;
+  column-gap: clamp(20px, 4vw, 56px);
+  row-gap: 0;
+  overflow: hidden;
+  padding: clamp(20px, 3vw, 36px) clamp(30px, 6vw, 72px) clamp(30px, 6vw, 72px);
+  border: 1px solid rgba(240, 186, 120, 0.24);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 81% 49%, rgba(81, 145, 89, 0.25), transparent 33%),
+    linear-gradient(125deg, #153b2c 0%, #0d281e 62%, #102f23 100%);
+  box-shadow: 0 22px 56px rgba(24, 47, 32, 0.2);
+  color: #fffaf1;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.live-screen-league-title {
+  margin: 0;
+  color: #f4c98c;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+
+.live-screen-league-title .is-red { color: #ff0000; }
+.live-screen-league-title .is-yellow { color: #ffff00; }
+.live-screen-league-title .is-white { color: #ffffff; }
+.live-screen-league-title .is-green { color: #00ff00; }
+.live-screen-league-title .is-blue { color: #0000ff; }
+
+.live-screen-pre-auction-league {
+  grid-column: 1 / -1;
+  width: 90%;
+  justify-self: center;
+  font-size: min(calc(2.2vw + 10px), calc(2.9vw), 42px);
+}
+
+.live-screen-active-league {
+  grid-column: 1 / -1;
+  width: 90%;
+  margin: 0 auto 18px;
+  color: #a95f32;
+  font-size: clamp(18px, 2.2vw, 28px);
+}
+
+.live-screen-active-league .is-red,
+.live-screen-active-league .is-yellow,
+.live-screen-active-league .is-white,
+.live-screen-active-league .is-green,
+.live-screen-active-league .is-blue {
+  color: #a95f32;
+}
+
+.live-screen-pre-auction-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.live-screen-pre-auction-eyebrow {
+  margin: 14px 0 10px;
+  color: #efb466;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.2em;
+}
+
+.live-screen-pre-auction h1 {
+  max-width: 680px;
+  margin: 0;
+  color: #fffaf1;
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 850;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.live-screen-pre-auction-description {
+  max-width: 570px;
+  margin: 18px 0 28px;
+  color: rgba(255, 250, 241, 0.76);
+  font-size: clamp(14px, 1.45vw, 17px);
+  line-height: 1.6;
+}
+
+.live-screen-pre-auction-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.live-screen-pre-auction-stats article {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 250, 241, 0.13);
+  border-radius: 13px;
+  background: rgba(255, 250, 241, 0.07);
+  color: #efb466;
+}
+
+.live-screen-pre-auction-stats article > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.live-screen-pre-auction-stats strong {
+  color: #fffaf1;
+  font-size: clamp(14px, 1.6vw, 19px);
+  font-weight: 850;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.live-screen-pre-auction-stats span {
+  color: rgba(255, 250, 241, 0.66);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.live-screen-pre-auction-art {
+  position: relative;
+  display: grid;
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  place-items: center;
+  justify-self: center;
+}
+
+.live-screen-pre-auction-orbit {
+  position: relative;
+  display: grid;
+  width: 78%;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(239, 180, 102, 0.3);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(239, 180, 102, 0.16) 0 28%, transparent 29%),
+    repeating-radial-gradient(circle, transparent 0 42px, rgba(255, 250, 241, 0.07) 43px 44px);
+  box-shadow: 0 0 70px rgba(239, 180, 102, 0.1), inset 0 0 50px rgba(239, 180, 102, 0.06);
+}
+
+.live-screen-pre-auction-orbit::before,
+.live-screen-pre-auction-orbit::after {
+  position: absolute;
+  inset: 12%;
+  border: 1px dashed rgba(255, 250, 241, 0.2);
+  border-radius: 50%;
+  content: "";
+}
+
+.live-screen-pre-auction-orbit::after {
+  inset: 25%;
+  border-style: solid;
+  border-color: rgba(239, 180, 102, 0.34);
+}
+
+.live-screen-pre-auction-orbit > span {
+  z-index: 1;
+  display: grid;
+  width: 34%;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(255, 250, 241, 0.3);
+  border-radius: 25%;
+  background: linear-gradient(145deg, #f3c987, #d99351);
+  box-shadow: 0 15px 35px rgba(4, 18, 11, 0.32);
+  color: #173b2b;
+  transform: rotate(-8deg);
+}
+
+.live-screen-pre-auction-ball {
+  position: absolute;
+  top: 13%;
+  right: 12%;
+  width: 24px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 218, 180, 0.8);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #f38b73, #c64c3b 72%);
+  box-shadow: 0 0 26px rgba(220, 96, 73, 0.5);
+  animation: live-screen-pre-auction-float 3.5s ease-in-out infinite;
+}
+
+.live-screen-pre-auction-ball::after {
+  position: absolute;
+  top: 2px;
+  right: 7px;
+  width: 7px;
+  height: 17px;
+  border: 1px solid rgba(255, 238, 217, 0.72);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  content: "";
+  transform: rotate(25deg);
+}
+
+.live-screen-pre-auction-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f4c98c;
+  box-shadow: 0 0 15px rgba(244, 201, 140, 0.8);
+}
+
+.live-screen-pre-auction-spark-one {
+  top: 28%;
+  left: 8%;
+}
+
+.live-screen-pre-auction-spark-two {
+  right: 5%;
+  bottom: 25%;
+  width: 5px;
+  height: 5px;
+}
+
+@keyframes live-screen-pre-auction-float {
+  50% { transform: translateY(-9px); }
+}
+
 @media (max-width: 1050px) {
   .live-screen-feature-grid {
     grid-template-columns: 1fr;
+  }
+
+  .live-screen-pre-auction {
+    grid-template-columns: minmax(0, 1.3fr) minmax(210px, 0.7fr);
+    padding: 36px;
   }
 
   .live-screen-player {
@@ -859,13 +1099,51 @@
     padding: 18px 0 28px;
   }
 
+  .live-screen-pre-auction {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 16px 22px 24px;
+    border-radius: 20px;
+  }
+
+  .live-screen-pre-auction-eyebrow {
+    margin-top: 12px;
+  }
+
+  .live-screen-pre-auction-league {
+    width: 90%;
+    font-size: min(calc(2vw + 10px), calc(2.9vw), 18px);
+  }
+
+  .live-screen-active-league {
+    font-size: clamp(12px, 3.5vw, 18px);
+    white-space: normal;
+  }
+
+  .live-screen-pre-auction-description {
+    margin-bottom: 20px;
+  }
+
+  .live-screen-pre-auction-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live-screen-pre-auction-stats article:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .live-screen-pre-auction-art {
+    width: min(58vw, 230px);
+  }
+
   .live-screen-feature-grid {
     gap: 18px;
   }
 
   .live-screen-player {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 12px;
     padding: 18px;
   }
 

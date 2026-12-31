@@ -438,7 +438,7 @@ export default function PlayerForm() {
           <div className="admin-table-wrap">
             <table className="admin-data-table">
               <thead>
-                <tr><th>Player</th><th>Age</th><th>Contact (admin only)</th><th>Type</th><th>T-shirt</th><th>Opening bid</th><th>Status</th><th>Actions</th></tr>
+                <tr><th>Player</th><th>Age</th><th>Contact</th><th>Type</th><th>T-shirt</th><th>Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {visiblePlayers.map((player) => (
@@ -462,7 +462,6 @@ export default function PlayerForm() {
                     <td>{player.contact}</td>
                     <td>{player.playerType}</td>
                     <td>{player.tshirtSize}</td>
-                    <td>{player.basePoints} pts</td>
                     <td>
                       <span className={`admin-player-status ${isPlayerDeletable(player) ? 'admin-player-status-available' : 'admin-player-status-assigned'}`}>
                         {player.status === 'available' ? 'Available' : player.status === 'icon' ? 'Icon player' : player.status === 'owner' ? 'Team owner' : player.status || 'Assigned'}
