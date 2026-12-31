@@ -33,6 +33,7 @@ const idleAuction = {
   remainingPlayerIds: [],
   soldPlayerIds: [],
   unsoldPlayerIds: [],
+  unsoldRoundActive: false,
 }
 
 const sharedOverviewSubscribers = new Set()
@@ -197,7 +198,7 @@ export async function applyAuctionPointUpdates() {
   }
 }
 
-async function findNextQueuedPlayer(transaction, playerIds) {
+async function findNextQueuedPlayer(transaction, playerIds, isEligiblePlayer = isAvailableAuctionPlayer) {
   const pendingPlayerIds = [...(playerIds || [])]
   while (pendingPlayerIds.length > 0) {
     const playerId = pendingPlayerIds.shift()
@@ -205,7 +206,7 @@ async function findNextQueuedPlayer(transaction, playerIds) {
     const playerSnapshot = await transaction.get(playerReference)
     if (!playerSnapshot.exists()) continue
     const player = playerSnapshot.data()
-    if (isAvailableAuctionPlayer(player)) {
+    if (isEligiblePlayer(player)) {
       return {
         playerId,
         playerReference,
@@ -219,6 +220,88 @@ async function findNextQueuedPlayer(transaction, playerIds) {
     playerReference: null,
     remainingPlayerIds: [],
   }
+}
+
+async function findNextUnsoldPlayer(transaction, playerIds, currentPlayerId, currentWillBeUnsold) {
+  const pendingPlayerIds = [...new Set(playerIds || [])]
+  if (currentWillBeUnsold && currentPlayerId && !pendingPlayerIds.includes(currentPlayerId)) {
+    pendingPlayerIds.push(currentPlayerId)
+  }
+
+  const unsoldPlayerIds = []
+  for (const playerId of pendingPlayerIds) {
+    if (playerId === currentPlayerId && currentWillBeUnsold) {
+      unsoldPlayerIds.push(playerId)
+      continue
+    }
+
+    const playerSnapshot = await transaction.get(doc(playersCollection, playerId))
+    if (playerSnapshot.exists() && playerSnapshot.data().status === 'unsold') {
+      unsoldPlayerIds.push(playerId)
+    }
+  }
+
+  const [nextPlayerId, ...remainingPlayerIds] = unsoldPlayerIds
+  return {
+    playerId: nextPlayerId || null,
+    playerReference: nextPlayerId ? doc(playersCollection, nextPlayerId) : null,
+    remainingPlayerIds,
+  }
+}
+
+async function hasEligibleTeamForReauction(transaction, teamReferences) {
+  const teamSnapshots = await Promise.all(
+    teamReferences.map((teamReference) => transaction.get(teamReference)),
+  )
+  return teamSnapshots.some((teamSnapshot) =>
+    teamSnapshot.exists() &&
+    canTeamPlaceAuctionBid(teamSnapshot.data(), AUCTION_OPENING_BID_POINTS),
+  )
+}
+
+async function findNextAuctionPlayer(
+  transaction,
+  auction,
+  teamReferences,
+  currentPlayerId,
+  currentWillBeUnsold,
+) {
+  if (!auction.unsoldRoundActive) {
+    const nextAvailablePlayer = await findNextQueuedPlayer(
+      transaction,
+      auction.remainingPlayerIds,
+    )
+    if (nextAvailablePlayer.playerId) {
+      return { ...nextAvailablePlayer, unsoldRoundActive: false }
+    }
+  } else {
+    const nextUnsoldPlayer = await findNextQueuedPlayer(
+      transaction,
+      auction.remainingPlayerIds,
+      (player) => player.status === 'unsold',
+    )
+    if (nextUnsoldPlayer.playerId) {
+      if (!await hasEligibleTeamForReauction(transaction, teamReferences)) {
+        return { playerId: null, playerReference: null, remainingPlayerIds: [], unsoldRoundActive: false }
+      }
+      return { ...nextUnsoldPlayer, unsoldRoundActive: true }
+    }
+  }
+
+  const nextUnsoldPlayer = await findNextUnsoldPlayer(
+    transaction,
+    auction.unsoldPlayerIds,
+    currentPlayerId,
+    currentWillBeUnsold,
+  )
+  if (
+    !nextUnsoldPlayer.playerId ||
+    !await hasEligibleTeamForReauction(transaction, teamReferences)
+  ) {
+    return { playerId: null, playerReference: null, remainingPlayerIds: [], unsoldRoundActive: false }
+  }
+
+  return { ...nextUnsoldPlayer, unsoldRoundActive: true }
 }
 
 async function readRunningAuction(transaction) {
@@ -249,6 +332,9 @@ async function advanceAuction(transaction, auction, nextPlayer, auctionFields = 
     currentTeamId: null,
     currentBidPoints: nextPlayer.playerId ? AUCTION_OPENING_BID_POINTS : 0,
     remainingPlayerIds: nextPlayer.remainingPlayerIds,
+    unsoldRoundActive: nextPlayer.unsoldRoundActive,
+    previousBidTeamId: null,
+    previousBidPoints: null,
     updatedAt: serverTimestamp(),
     ...(nextPlayer.playerId ? {} : { completedAt: serverTimestamp() }),
     ...auctionFields,
@@ -314,6 +400,7 @@ export async function startAuction() {
         remainingPlayerIds: remainingPlayers.map((player) => player.id),
         soldPlayerIds: [],
         unsoldPlayerIds: [],
+        unsoldRoundActive: false,
         startedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
@@ -417,6 +504,7 @@ export async function finishAuction() {
         currentBidPoints: 0,
         remainingPlayerIds: [],
         unsoldPlayerIds: [...unsoldPlayerIds],
+        unsoldRoundActive: false,
         completedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
@@ -567,6 +655,10 @@ export async function undoLastAuctionBid() {
 
 export async function sellCurrentPlayer(expectedAuction) {
   try {
+    const teamsSnapshot = await getDocs(teamsCollection)
+    const teamReferences = teamsSnapshot.docs.map((teamSnapshot) =>
+      doc(teamsCollection, teamSnapshot.id),
+    )
     await runTransaction(db, async (transaction) => {
       const auction = await readRunningAuction(transaction)
       if (!auction.currentTeamId) {
@@ -606,7 +698,13 @@ export async function sellCurrentPlayer(expectedAuction) {
         throw new Error('This player is already on the team roster.')
       }
 
-      const nextPlayer = await findNextQueuedPlayer(transaction, auction.remainingPlayerIds)
+      const nextPlayer = await findNextAuctionPlayer(
+        transaction,
+        auction,
+        teamReferences,
+        auction.currentPlayerId,
+        false,
+      )
       const soldPlayerIds = [...new Set([...(auction.soldPlayerIds || []), auction.currentPlayerId])]
       transaction.update(playerReference, {
         status: 'sold',
@@ -622,7 +720,10 @@ export async function sellCurrentPlayer(expectedAuction) {
         remainingPoints: Number(team.remainingPoints) - auction.currentBidPoints,
         updatedAt: serverTimestamp(),
       })
-      await advanceAuction(transaction, auction, nextPlayer, { soldPlayerIds })
+      await advanceAuction(transaction, auction, nextPlayer, {
+        soldPlayerIds,
+        unsoldPlayerIds: auction.unsoldPlayerIds || [],
+      })
     })
   } catch (error) {
     throw formatAuctionWriteError(error)
@@ -631,6 +732,10 @@ export async function sellCurrentPlayer(expectedAuction) {
 
 export async function markCurrentPlayerUnsold(expectedPlayerId) {
   try {
+    const teamsSnapshot = await getDocs(teamsCollection)
+    const teamReferences = teamsSnapshot.docs.map((teamSnapshot) =>
+      doc(teamsCollection, teamSnapshot.id),
+    )
     await runTransaction(db, async (transaction) => {
       const auction = await readRunningAuction(transaction)
       if (expectedPlayerId && auction.currentPlayerId !== expectedPlayerId) {
@@ -642,8 +747,14 @@ export async function markCurrentPlayerUnsold(expectedPlayerId) {
         throw new Error('The current player is no longer available.')
       }
 
-      const nextPlayer = await findNextQueuedPlayer(transaction, auction.remainingPlayerIds)
       const unsoldPlayerIds = [...new Set([...(auction.unsoldPlayerIds || []), auction.currentPlayerId])]
+      const nextPlayer = await findNextAuctionPlayer(
+        transaction,
+        auction,
+        teamReferences,
+        auction.currentPlayerId,
+        true,
+      )
       transaction.update(playerReference, {
         status: 'unsold',
         teamId: null,

@@ -89,7 +89,7 @@ export default function AuctionControl() {
   const nextBidPoints = getNextAuctionBid(auction)
   const upcomingPlayers = (auction.remainingPlayerIds || [])
     .map((playerId) => playersById.get(playerId))
-    .filter((player) => player?.status === 'available')
+    .filter((player) => player?.status === (auction.unsoldRoundActive ? 'unsold' : 'available'))
   const availablePlayers = players.filter((player) => player.status === 'available')
   const soldCount = players.filter((player) => player.status === 'sold').length
   const unsoldCount = players.filter((player) => player.status === 'unsold').length
@@ -151,7 +151,7 @@ export default function AuctionControl() {
   }
 
   const handleFinish = () => {
-    if (!window.confirm('Finish the auction now? The current and remaining eligible players will be marked unsold. Sold results will be kept.')) {
+    if (!window.confirm('Finish the auction now? This skips automatic unsold-player rounds. The current and remaining eligible players will be marked unsold. Sold results will be kept.')) {
       return
     }
     void runAction(finishAuction, 'Auction finished. Remaining players were marked unsold.', 'finish')
@@ -397,7 +397,7 @@ export default function AuctionControl() {
         {!isLoading && auction.status === 'completed' && (
           <section className="auction-completed-banner" role="status">
             <strong>Auction complete</strong>
-            <span>Teams need at least {AUCTION_MIN_ROSTER_SIZE} players and can have up to {AUCTION_MAX_ROSTER_SIZE}, including the icon player and participating owner.</span>
+            <span>Unsold players are re-auctioned automatically while a team can afford the opening bid and has roster space. Teams need at least {AUCTION_MIN_ROSTER_SIZE} players and can have up to {AUCTION_MAX_ROSTER_SIZE}, including the icon player and participating owner.</span>
           </section>
         )}
 

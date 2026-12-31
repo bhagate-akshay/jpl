@@ -47,7 +47,7 @@ export default function LiveAuction() {
   const isActive = auction.status === 'running' || auction.status === 'paused'
   const queuedPlayers = (auction.remainingPlayerIds || [])
     .map((playerId) => playersById.get(playerId))
-    .filter((player) => player?.status === 'available')
+    .filter((player) => player?.status === (auction.unsoldRoundActive ? 'unsold' : 'available'))
   const upcomingPlayers = isActive
     ? queuedPlayers
     : players.filter((player) => player.status === 'available')
