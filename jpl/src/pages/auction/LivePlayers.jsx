@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import PlayerPhotoModal from '../../components/PlayerPhotoModal'
 import { subscribeAuctionOverview } from '../../services/auctionService'
 import { AUCTION_OPENING_BID_POINTS } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
@@ -16,6 +17,7 @@ export default function LivePlayers() {
   const [errorMessage, setErrorMessage] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [selectedPlayer, setSelectedPlayer] = useState(null)
 
   useEffect(() => subscribeAuctionOverview(
     (result) => {
@@ -95,7 +97,22 @@ export default function LivePlayers() {
               {pagePlayers.map((player) => {
                 const playerType = getPlayerTypePresentation(player.playerType)
                 return (
-                  <article className="live-team-player" key={player.id}>
+                  <article
+                    className="live-team-player live-player-trigger"
+                    key={player.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View ${player.name}'s photo and details`}
+                    onClick={() => {
+                      setSelectedPlayer(player)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        setSelectedPlayer(player)
+                      }
+                    }}
+                  >
                     {player.photoUrl
                       ? <img src={resolvePhotoUrl(player.photoUrl)} alt={`${player.name} profile`} />
                       : <span className="live-team-player-placeholder">{player.name?.slice(0, 1).toUpperCase()}</span>}
@@ -141,6 +158,9 @@ export default function LivePlayers() {
           )}
         </section>
       </div>
+      {selectedPlayer && (
+        <PlayerPhotoModal player={selectedPlayer} onClose={setSelectedPlayer} />
+      )}
     </main>
   )
 }

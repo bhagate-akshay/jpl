@@ -1375,6 +1375,25 @@
   opacity: 0.45;
 }
 
+.live-player-trigger {
+  width: 100%;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.live-player-trigger:hover {
+  border-color: #d8b995;
+  background: #fffaf2;
+}
+
+.live-player-trigger:focus-visible {
+  outline: 3px solid #bd773f;
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
   .live-team-roster-heading {
     align-items: stretch;

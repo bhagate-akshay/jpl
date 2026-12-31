@@ -1,0 +1,112 @@
+.player-photo-modal-backdrop {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(37, 24, 16, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.player-photo-modal {
+  position: relative;
+  display: grid;
+  width: min(560px, 100%);
+  max-height: 94dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid #eadccf;
+  border-radius: 16px;
+  background: #fffdf9;
+  box-shadow: 0 24px 70px rgba(20, 12, 7, 0.35);
+  color: #493626;
+}
+
+.player-photo-modal h2 {
+  min-width: 0;
+  margin: 0;
+  padding-right: 42px;
+  overflow-wrap: anywhere;
+  color: #493626;
+  font-size: clamp(20px, 5vw, 26px);
+  line-height: 1.25;
+}
+
+.player-photo-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f5eee5;
+  color: #775f4b;
+  cursor: pointer;
+}
+
+.player-photo-modal-image {
+  display: grid;
+  min-height: 180px;
+  height: min(62vh, 560px);
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f7f1e8;
+}
+
+.player-photo-modal-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 150ms ease;
+}
+
+.player-photo-modal-image > span {
+  display: grid;
+  width: min(42vw, 180px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0d0;
+  color: #984918;
+  font-size: clamp(48px, 15vw, 96px);
+  font-weight: 850;
+}
+
+.player-photo-modal-zoom {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #776958;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.player-photo-modal button:focus-visible {
+  outline: 3px solid #bd773f;
+  outline-offset: 2px;
+}
+
+.player-photo-modal-zoom button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #eadac5;
+  border-radius: 9px;
+  background: #fff;
+  color: #98501f;
+  cursor: pointer;
+}
+
+.player-photo-modal-zoom button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

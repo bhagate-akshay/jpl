@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, Search } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import AdminFormLayout from '../../components/AdminFormLayout'
+import PlayerPhotoModal from '../../components/PlayerPhotoModal'
 import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePagination'
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
@@ -34,6 +35,7 @@ export default function PlayerForm() {
   const [isExporting, setIsExporting] = useState(false)
   const [photoPreviewError, setPhotoPreviewError] = useState(false)
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState('')
+  const [photoPlayer, setPhotoPlayer] = useState(null)
 
   const filteredPlayers = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
@@ -441,7 +443,21 @@ export default function PlayerForm() {
               <tbody>
                 {visiblePlayers.map((player) => (
                   <tr key={player.id}>
-                    <td><span className="admin-table-person">{player.photoUrl && <img src={resolvePhotoUrl(player.photoUrl)} alt="" />}{player.name}</span></td>
+                    <td>
+                      <button
+                        className="admin-table-person admin-player-photo-trigger"
+                        type="button"
+                        aria-label={`View ${player.name}'s photo`}
+                        onClick={() => {
+                          setPhotoPlayer(player)
+                        }}
+                      >
+                        {player.photoUrl
+                          ? <img src={resolvePhotoUrl(player.photoUrl)} alt="" />
+                          : <span className="admin-player-photo-placeholder">{player.name?.slice(0, 1).toUpperCase()}</span>}
+                        {player.name}
+                      </button>
+                    </td>
                     <td>{player.age}</td>
                     <td>{player.contact}</td>
                     <td>{player.playerType}</td>
@@ -489,6 +505,9 @@ export default function PlayerForm() {
           />
         )}
       </section>
+      {photoPlayer && (
+        <PlayerPhotoModal player={photoPlayer} onClose={setPhotoPlayer} />
+      )}
     </AdminFormLayout>
   )
 }
