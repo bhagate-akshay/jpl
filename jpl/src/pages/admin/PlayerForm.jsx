@@ -7,13 +7,6 @@ import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../service
 import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
-import {
-  AUCTION_BID_INCREMENT_AFTER_10000_POINTS,
-  AUCTION_BID_INCREMENT_POINTS,
-  AUCTION_BID_INCREMENT_THRESHOLD_POINTS,
-  AUCTION_OPENING_BID_POINTS,
-} from '../../utils/auctionRules'
-
 const initialValues = {
   name: '',
   age: '',
@@ -323,14 +316,6 @@ export default function PlayerForm() {
       {successMessage && <p className="admin-form-alert admin-form-alert-success" role="status">{successMessage}</p>}
 
       <form className="admin-data-card" onSubmit={handleSubmit} noValidate>
-        <div className="admin-card-heading">
-          <span className="admin-card-step" aria-hidden="true">{isEditing ? 'EDIT' : '01'}</span>
-          <div>
-            <h2>{isEditing ? 'Edit player details' : 'Player profile'}</h2>
-            <p>{isEditing ? 'Make the required changes and save the updated profile.' : 'Complete the details used for player registration and auction listings.'}</p>
-          </div>
-          <span className="admin-required-note"><span className="admin-required-mark">*</span> Required fields</span>
-        </div>
         <div className="admin-form-grid">
           <div className="admin-form-field">
             <label htmlFor="player-name">Player name <span className="admin-required-mark" aria-hidden="true">*</span></label>
@@ -338,14 +323,14 @@ export default function PlayerForm() {
             {fieldErrors.name && <p id="player-name-error" className="admin-form-field-error">{fieldErrors.name}</p>}
           </div>
           <div className="admin-form-field">
-            <label htmlFor="player-age">Age <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <input id="player-age" name="age" type="number" min="1" max="100" step="1" value={values.age} onChange={updateField} aria-invalid={Boolean(fieldErrors.age)} aria-describedby={fieldErrors.age ? 'player-age-error' : undefined} required />
-            {fieldErrors.age && <p id="player-age-error" className="admin-form-field-error">{fieldErrors.age}</p>}
-          </div>
-          <div className="admin-form-field">
             <label htmlFor="player-contact">Contact number <span className="admin-required-mark" aria-hidden="true">*</span></label>
             <input id="player-contact" name="contact" type="tel" value={values.contact} onChange={updateField} autoComplete="tel" aria-invalid={Boolean(fieldErrors.contact)} aria-describedby={fieldErrors.contact ? 'player-contact-error' : undefined} required />
             {fieldErrors.contact && <p id="player-contact-error" className="admin-form-field-error">{fieldErrors.contact}</p>}
+          </div>
+          <div className="admin-form-field">
+            <label htmlFor="player-age">Age <span className="admin-required-mark" aria-hidden="true">*</span></label>
+            <input id="player-age" name="age" type="number" min="1" max="100" step="1" value={values.age} onChange={updateField} aria-invalid={Boolean(fieldErrors.age)} aria-describedby={fieldErrors.age ? 'player-age-error' : undefined} required />
+            {fieldErrors.age && <p id="player-age-error" className="admin-form-field-error">{fieldErrors.age}</p>}
           </div>
           <div className="admin-form-field">
             <label htmlFor="player-type">Player type <span className="admin-required-mark" aria-hidden="true">*</span></label>
@@ -365,42 +350,37 @@ export default function PlayerForm() {
             </select>
             {fieldErrors.tshirtSize && <p id="player-tshirt-size-error" className="admin-form-field-error">{fieldErrors.tshirtSize}</p>}
           </div>
-          <div className="admin-form-field">
+          <div className="admin-form-field admin-player-photo-field">
             <label htmlFor="player-photo-path">Photo filename <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <input id="player-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="abc.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'player-photo-help player-photo-error' : 'player-photo-help'} required />
-            <input
-              id="player-photo-file"
-              type="file"
-              accept="image/*"
-              onChange={browsePlayerPhoto}
-            />
-            <label htmlFor="player-photo-file" className="admin-photo-browse-button">Browse image</label>
+            <div className="admin-player-photo-main">
+              <div className="admin-player-photo-controls">
+                <input id="player-photo-path" name="photoPath" value={values.photoPath} onChange={updateField} placeholder="abc.jpg" aria-invalid={Boolean(fieldErrors.photoPath)} aria-describedby={fieldErrors.photoPath ? 'player-photo-help player-photo-error' : 'player-photo-help'} required />
+                <input
+                  id="player-photo-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={browsePlayerPhoto}
+                />
+                <label htmlFor="player-photo-file" className="admin-photo-browse-button">Browse image</label>
+              </div>
+              {(selectedPhotoUrl || photo.value) && !photoPreviewError && (
+                <div className="admin-photo-preview">
+                  <img src={selectedPhotoUrl || resolvePhotoUrl(photo.value)} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
+                  <span>Photo preview</span>
+                </div>
+              )}
+            </div>
             <p id="player-photo-help" className="admin-form-help">Select an image to fill the filename. The selected image must also be available in public/assets/players/ before it can be used in saved player records.</p>
             {fieldErrors.photoPath && <p id="player-photo-error" className="admin-form-field-error">{fieldErrors.photoPath}</p>}
-            {(selectedPhotoUrl || photo.value) && !photoPreviewError && (
-              <div className="admin-photo-preview">
-                <img src={selectedPhotoUrl || resolvePhotoUrl(photo.value)} alt="Player photo preview" onError={() => setPhotoPreviewError(true)} />
-                <span>Photo preview</span>
-              </div>
-            )}
             {photo.value && photoPreviewError && <p className="admin-form-field-error">Photo not found at {photo.value}</p>}
-          </div>
-          <div className="admin-form-summary admin-form-field-full">
-            <span className="admin-summary-value" aria-hidden="true">{AUCTION_OPENING_BID_POINTS.toLocaleString()}</span>
-            <div className="admin-summary-copy">
-              <strong>Opening bid</strong>
-              <span>
-                Fixed base price. Bids increase by {AUCTION_BID_INCREMENT_POINTS.toLocaleString()} points through{' '}
-                {AUCTION_BID_INCREMENT_THRESHOLD_POINTS.toLocaleString()}, then by{' '}
-                {AUCTION_BID_INCREMENT_AFTER_10000_POINTS.toLocaleString()} points.
-              </span>
-            </div>
-            <span className="admin-summary-total">POINTS</span>
           </div>
         </div>
         <div className="admin-form-submit-row">
           <p className="admin-form-submit-note">Player contact details are visible to admins only.</p>
           <div className="admin-form-submit-actions">
+            <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
+              Clear
+            </button>
             {isEditing && (
               <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
                 Cancel

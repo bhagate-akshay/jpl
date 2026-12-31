@@ -11,7 +11,6 @@ export default function AdminFormLayout({ eyebrow, title, description, children 
             <h1>{title}</h1>
             <p className="admin-form-intro">{description}</p>
           </div>
-          <span className="admin-page-badge">Admin workspace</span>
         </div>
         {children}
       </section>

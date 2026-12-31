@@ -240,14 +240,6 @@ export default function TeamForm() {
       {successMessage && <p className="admin-form-alert admin-form-alert-success" role="status">{successMessage}</p>}
 
       <form className="admin-data-card" onSubmit={handleSubmit} noValidate>
-        <div className="admin-card-heading">
-          <span className="admin-card-step" aria-hidden="true">{isEditing ? 'EDIT' : '01'}</span>
-          <div>
-            <h2>{isEditing ? 'Edit team details' : 'Team profile'}</h2>
-            <p>{isEditing ? 'Make the required changes and save the updated team.' : 'Set the team identity, owner, and free icon player.'}</p>
-          </div>
-          <span className="admin-required-note"><span className="admin-required-mark">*</span> Required fields</span>
-        </div>
         <div className="admin-form-grid">
           <div className="admin-form-field">
             <label htmlFor="team-name">Team name <span className="admin-required-mark" aria-hidden="true">*</span></label>
@@ -272,19 +264,19 @@ export default function TeamForm() {
             )}
             {photo.value && photoPreviewError && <p className="admin-form-field-error">Photo not found at {photo.value}</p>}
           </div>
-          <div className="admin-form-field">
-            <label htmlFor="team-icon-player">Icon player <span className="admin-required-mark" aria-hidden="true">*</span></label>
-            <select id="team-icon-player" name="iconPlayerId" value={values.iconPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.iconPlayerId)} aria-describedby={fieldErrors.iconPlayerId ? 'team-icon-player-error' : 'team-icon-player-help'} required>
-              <option value="">Select an available player</option>
-              {iconPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-            </select>
-            {fieldErrors.iconPlayerId && <p id="team-icon-player-error" className="admin-form-field-error">{fieldErrors.iconPlayerId}</p>}
-            {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
-            {!loadError && !isLoading && !values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least one available player to assign an icon player.</p>}
-          </div>
         </div>
         <div className="admin-team-rules">
           <div className="admin-team-owner-settings">
+            <div className="admin-form-field">
+              <label htmlFor="team-icon-player">Icon player <span className="admin-required-mark" aria-hidden="true">*</span></label>
+              <select id="team-icon-player" name="iconPlayerId" value={values.iconPlayerId} onChange={updateField} aria-invalid={Boolean(fieldErrors.iconPlayerId)} aria-describedby={fieldErrors.iconPlayerId ? 'team-icon-player-error' : 'team-icon-player-help'} required>
+                <option value="">Select an available player</option>
+                {iconPlayerOptions.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+              </select>
+              {fieldErrors.iconPlayerId && <p id="team-icon-player-error" className="admin-form-field-error">{fieldErrors.iconPlayerId}</p>}
+              {!fieldErrors.iconPlayerId && <p id="team-icon-player-help" className="admin-form-help">{isEditing ? 'Keep the current icon player or choose another unassigned player.' : 'Only unassigned players appear here. The icon player is free.'}</p>}
+              {!loadError && !isLoading && !values.ownerPlays && formPlayers.length < minimumPlayerChoices && <p className="admin-form-field-error">Add at least one available player to assign an icon player.</p>}
+            </div>
             <label className="admin-form-checkbox">
               <input name="ownerPlays" type="checkbox" checked={values.ownerPlays} onChange={updateField} />
               <span>
@@ -315,6 +307,9 @@ export default function TeamForm() {
         <div className="admin-form-submit-row">
           <p className="admin-form-submit-note">Team owner email addresses are stored privately.</p>
           <div className="admin-form-submit-actions">
+            <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
+              Clear
+            </button>
             {isEditing && (
               <button className="admin-form-cancel" type="button" onClick={cancelEdit} disabled={isSaving}>
                 Cancel
