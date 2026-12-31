@@ -20,6 +20,19 @@ export function getNextAuctionBid(auction) {
     : AUCTION_OPENING_BID_POINTS
 }
 
+export function shuffleAuctionPlayers(players, random = Math.random) {
+  const shuffledPlayers = [...players]
+
+  for (let index = shuffledPlayers.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(random() * (index + 1))
+    const currentPlayer = shuffledPlayers[index]
+    shuffledPlayers[index] = shuffledPlayers[randomIndex]
+    shuffledPlayers[randomIndex] = currentPlayer
+  }
+
+  return shuffledPlayers
+}
+
 export function canTeamPlaceAuctionBid(team, bidPoints) {
   const rosterCount = Number(team.rosterCount)
   const remainingPoints = Number(team.remainingPoints)

@@ -16,6 +16,7 @@ import {
   getTeamAuctionPolicyUpdateState,
   getTeamAuctionResetState,
   isAvailableAuctionPlayer,
+  shuffleAuctionPlayers,
 } from '../src/utils/auctionRules.js'
 
 test('player types have readable labels and safe visual variants', () => {
@@ -206,6 +207,16 @@ test('auction bids start at 1000, increase by 1000 through 10000, and by 2000 af
   assert.equal(canTeamPlaceAuctionBid(team, 2000), true)
   assert.equal(canTeamPlaceAuctionBid(team, 2001), false)
   assert.equal(canTeamPlaceAuctionBid({ ...team, rosterCount: 9 }, 1000), false)
+})
+
+test('auction player order is shuffled without mutating the original list', () => {
+  const players = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+  const randomValues = [0, 0, 0]
+
+  const shuffledPlayers = shuffleAuctionPlayers(players, () => randomValues.shift())
+
+  assert.deepEqual(shuffledPlayers.map((player) => player.id), ['b', 'c', 'd', 'a'])
+  assert.deepEqual(players.map((player) => player.id), ['a', 'b', 'c', 'd'])
 })
 
 test('auction bids reserve minimum-base funds for the remaining roster slots', () => {

@@ -19,6 +19,7 @@ import {
   getTeamAuctionResetState,
   getNextAuctionBid,
   isAvailableAuctionPlayer,
+  shuffleAuctionPlayers,
 } from '../utils/auctionRules'
 
 const playersCollection = collection(db, 'players')
@@ -347,8 +348,9 @@ export async function startAuction() {
       getDocs(playersCollection),
       getDocs(teamsCollection),
     ])
-    const availablePlayers = readRecords(playersSnapshot)
-      .filter(isAvailableAuctionPlayer)
+    const availablePlayers = shuffleAuctionPlayers(
+      readRecords(playersSnapshot).filter(isAvailableAuctionPlayer),
+    )
 
     if (teamsSnapshot.empty) {
       throw new Error('Add at least one team before starting the auction.')

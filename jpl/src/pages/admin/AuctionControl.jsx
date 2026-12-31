@@ -368,7 +368,7 @@ export default function AuctionControl() {
                     ? 'Add at least one team before starting the auction.'
                     : availablePlayers.length === 0
                       ? 'Add available players before starting the auction.'
-                        : `${availablePlayers.length} available players · opening bid ${AUCTION_OPENING_BID_POINTS.toLocaleString()} pts · +${AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts through ${AUCTION_BID_INCREMENT_THRESHOLD_POINTS.toLocaleString()}, then +${AUCTION_BID_INCREMENT_AFTER_10000_POINTS.toLocaleString()} pts.`}
+                        : `${availablePlayers.length} available players · random player order · opening bid ${AUCTION_OPENING_BID_POINTS.toLocaleString()} pts · +${AUCTION_BID_INCREMENT_POINTS.toLocaleString()} pts through ${AUCTION_BID_INCREMENT_THRESHOLD_POINTS.toLocaleString()}, then +${AUCTION_BID_INCREMENT_AFTER_10000_POINTS.toLocaleString()} pts.`}
                 </p>
               </div>
             </div>
