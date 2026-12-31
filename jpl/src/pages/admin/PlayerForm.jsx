@@ -6,6 +6,7 @@ import TablePagination, { TABLE_PAGE_SIZE } from '../../components/TablePaginati
 import { addPlayer, deletePlayer, getPlayers, updatePlayer } from '../../services/playerService'
 import { normalizePhotoPath, resolvePhotoUrl, validatePlayerForm } from '../../utils/importValidation'
 import { isPlayerDeletable } from '../../utils/playerRules'
+import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
 import {
   AUCTION_BID_INCREMENT_AFTER_10000_POINTS,
   AUCTION_BID_INCREMENT_POINTS,
@@ -111,6 +112,19 @@ export default function PlayerForm() {
       const pageWidth = document.internal.pageSize.getWidth()
       const pageHeight = document.internal.pageSize.getHeight()
       const margin = 16
+      const tableWidth = pageWidth - margin * 2
+      const columns = [
+        { label: 'S.No.', width: 15 },
+        { label: 'Name', width: 46 },
+        { label: 'Number', width: 31 },
+        { label: 'Age', width: 15 },
+        { label: 'Type', width: 25 },
+        { label: 'T-Size', width: 18 },
+        { label: 'Status', width: tableWidth - 15 - 46 - 31 - 15 - 25 - 18 },
+      ]
+      const tableLeft = margin
+      const headerHeight = 10
+      const rowPadding = 3
       let y = 22
 
       const ensureSpace = (height = 10) => {
@@ -119,39 +133,66 @@ export default function PlayerForm() {
         y = 22
       }
 
-      const writeText = (text, options = {}) => {
-        const fontSize = options.fontSize || 10
+      const drawTableRow = (values, options = {}) => {
+        const fontSize = options.fontSize || 9
         const lineHeight = fontSize * 0.45
-        document.setFontSize(fontSize)
-        document.setFont('helvetica', options.bold ? 'bold' : 'normal')
-        const lines = document.splitTextToSize(String(text || ''), pageWidth - margin * 2)
-        ensureSpace(lines.length * lineHeight + 3)
-        document.text(lines, margin, y)
-        y += lines.length * lineHeight + (options.gap || 3)
+        const cellLines = values.map((value, index) =>
+          document.splitTextToSize(String(value || '-'), columns[index].width - rowPadding * 2),
+        )
+        const rowHeight = Math.max(
+          headerHeight,
+          ...cellLines.map((lines) => lines.length * lineHeight + rowPadding * 2),
+        )
+
+        ensureSpace(rowHeight)
+        document.setFillColor(options.header ? 242 : 255, options.header ? 236 : 255, options.header ? 226 : 255)
+        document.rect(tableLeft, y, tableWidth, rowHeight, 'FD')
+
+        let x = tableLeft
+        columns.forEach((column, index) => {
+          document.setDrawColor(225, 214, 201)
+          document.line(x, y, x, y + rowHeight)
+          document.setTextColor(options.header ? 73 : 73, options.header ? 54 : 54, options.header ? 38 : 38)
+          document.setFont('helvetica', options.header ? 'bold' : 'normal')
+          document.setFontSize(fontSize)
+          document.text(
+            cellLines[index],
+            x + rowPadding,
+            y + rowPadding + fontSize * 0.35,
+            { baseline: 'top' },
+          )
+          x += column.width
+        })
+        document.line(x, y, x, y + rowHeight)
+        y += rowHeight
       }
 
       document.setTextColor(73, 54, 38)
-      writeText('All players', { fontSize: 19, bold: true, gap: 5 })
-      writeText(`Total players: ${players.length}`, { fontSize: 10, gap: 6 })
+      document.setFont('helvetica', 'bold')
+      document.setFontSize(19)
+      document.text('All players', margin, y)
+      y += 10
+      document.setFont('helvetica', 'normal')
+      document.setFontSize(10)
+      document.text(`Total players: ${players.length}`, margin, y)
+      y += 9
 
+      drawTableRow(columns.map((column) => column.label), { header: true })
       players.forEach((player, index) => {
-        ensureSpace(22)
-        document.setDrawColor(235, 226, 215)
-        document.line(margin, y - 6, pageWidth - margin, y - 6)
-        writeText(`${index + 1}. ${player.name || 'Unnamed player'}`, {
-          fontSize: 11,
-          bold: true,
-          gap: 1,
-        })
-        writeText(
-          `Age: ${player.age ?? '-'} | Type: ${player.playerType || '-'} | T-shirt: ${player.tshirtSize || '-'}`,
-          { fontSize: 9, gap: 1 },
-        )
-        writeText(
-          `Status: ${player.status || '-'} | Opening bid: ${Number(player.basePoints || 0).toLocaleString()} pts`,
-          { fontSize: 9, gap: 1 },
-        )
-        writeText(`Contact: ${player.contact || '-'}`, { fontSize: 9, gap: 4 })
+        const status = player.isIconPlayer
+          ? 'Icon player'
+          : player.isTeamOwner
+            ? 'Owner'
+            : 'Available'
+        drawTableRow([
+          index + 1,
+          player.name || 'Unnamed player',
+          player.contact || '-',
+          player.age ?? '-',
+          getPlayerTypePresentation(player.playerType).label,
+          player.tshirtSize || '-',
+          status,
+        ])
       })
 
       document.setTextColor(129, 113, 93)

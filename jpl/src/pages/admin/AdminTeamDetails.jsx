@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { jsPDF } from 'jspdf'
 import AdminShell from '../../components/AdminShell'
 import { subscribeAuctionOverview } from '../../services/auctionService'
+import { getPlayers } from '../../services/playerService'
 import { AUCTION_MAX_ROSTER_SIZE, AUCTION_MIN_ROSTER_SIZE } from '../../utils/auctionRules'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import { getPlayerTypePresentation } from '../../utils/playerTypePresentation'
@@ -26,6 +27,7 @@ export default function AdminTeamDetails() {
   const [overview, setOverview] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [isExporting, setIsExporting] = useState(false)
+  const [playerContacts, setPlayerContacts] = useState({})
 
   useEffect(() => subscribeAuctionOverview(
     (result) => {
@@ -37,6 +39,24 @@ export default function AdminTeamDetails() {
       setErrorMessage('Team details could not be loaded. Check the connection and try again.')
     },
   ), [])
+
+  useEffect(() => {
+    let isMounted = true
+    getPlayers()
+      .then((result) => {
+        if (!isMounted) return
+        setPlayerContacts(Object.fromEntries(
+          result.map((player) => [player.id, player.contact || '-']),
+        ))
+      })
+      .catch((error) => {
+        console.error('Could not load player contacts for team export:', error)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const players = overview?.players || EMPTY_LIST
   const teams = overview?.teams || EMPTY_LIST
@@ -64,6 +84,16 @@ export default function AdminTeamDetails() {
       const pageWidth = document.internal.pageSize.getWidth()
       const pageHeight = document.internal.pageSize.getHeight()
       const margin = 16
+      const tableWidth = pageWidth - margin * 2
+      const columns = [
+        { label: 'Name', width: 45 },
+        { label: 'Type', width: 25 },
+        { label: 'T-Size', width: 18 },
+        { label: 'Role', width: 20 },
+        { label: 'Spent pts', width: 20 },
+        { label: 'Contact', width: 28 },
+        { label: 'Age', width: tableWidth - 45 - 25 - 18 - 20 - 20 - 28 },
+      ]
       let y = 22
 
       const ensureSpace = (height = 8) => {
@@ -81,6 +111,35 @@ export default function AdminTeamDetails() {
         ensureSpace(lines.length * lineHeight + 3)
         document.text(lines, margin, y)
         y += lines.length * lineHeight + (options.gap || 3)
+      }
+
+      const drawTableRow = (values, options = {}) => {
+        const fontSize = options.fontSize || 8
+        const lineHeight = fontSize * 0.45
+        const cellLines = values.map((value, index) =>
+          document.splitTextToSize(String(value || '-'), columns[index].width - 6),
+        )
+        const rowHeight = Math.max(
+          9,
+          ...cellLines.map((lines) => lines.length * lineHeight + 6),
+        )
+
+        ensureSpace(rowHeight)
+        document.setFillColor(options.header ? 242 : 255, options.header ? 236 : 255, options.header ? 226 : 255)
+        document.rect(margin, y, tableWidth, rowHeight, 'FD')
+
+        let x = margin
+        columns.forEach((column, index) => {
+          document.setDrawColor(225, 214, 201)
+          document.line(x, y, x, y + rowHeight)
+          document.setFont('helvetica', options.header ? 'bold' : 'normal')
+          document.setFontSize(fontSize)
+          document.setTextColor(73, 54, 38)
+          document.text(cellLines[index], x + 3, y + 3, { baseline: 'top' })
+          x += column.width
+        })
+        document.line(x, y, x, y + rowHeight)
+        y += rowHeight
       }
 
       document.setTextColor(73, 54, 38)
@@ -101,36 +160,40 @@ export default function AdminTeamDetails() {
       writeLine(team.iconPlayerName || 'Not assigned', { fontSize: 12, gap: 6 })
 
       writeLine('BUDGET', { fontSize: 10, bold: true, gap: 2 })
-      writeLine(`Points spent: ${formatPoints(spentPoints)}`, { fontSize: 11, gap: 1 })
-      writeLine(`Points remaining: ${formatPoints(team.remainingPoints)}`, { fontSize: 11, gap: 6 })
+      writeLine(
+        `Points spent: ${formatPoints(spentPoints)} | Points remaining: ${formatPoints(team.remainingPoints)}`,
+        { fontSize: 11, gap: 6 },
+      )
 
       writeLine('PLAYERS', { fontSize: 10, bold: true, gap: 3 })
       if (rosterPlayers.length === 0) {
         writeLine('No players are currently listed on this team.', { fontSize: 11 })
       } else {
-        rosterPlayers.forEach((player, index) => {
+        drawTableRow(columns.map((column) => column.label), { header: true })
+        rosterPlayers.forEach((player) => {
           const isIconPlayer = player.id === team.iconPlayerId
           const isOwnerPlayer = player.id === team.ownerPlayerId
-          const role = isIconPlayer ? 'Icon player' : isOwnerPlayer ? 'Owner player' : 'Auction player'
+          const role = isIconPlayer
+            ? 'Icon'
+            : isOwnerPlayer
+              ? 'Owner'
+              : 'Player'
           const pointsPaid = player.soldFor ??
             (isOwnerPlayer
               ? Number(team.ownerFeePoints || 0)
               : isIconPlayer
-                ? Number(team.iconPlayerCost || 0)
-                : null)
+                ? 0
+                : 0)
           const playerType = getPlayerTypePresentation(player.playerType)
-          ensureSpace(18)
-          document.setDrawColor(235, 226, 215)
-          document.line(margin, y - 6, pageWidth - margin, y - 6)
-          writeLine(`${index + 1}. ${player.name}`, { fontSize: 11, bold: true, gap: 1 })
-          writeLine(`${playerType.label} - Age ${player.age ?? '-'} - ${role}`, {
-            fontSize: 9,
-            gap: 1,
-          })
-          writeLine(`Points: ${pointsPaid === null ? 'Base / -' : formatPoints(pointsPaid)}`, {
-            fontSize: 9,
-            gap: 4,
-          })
+          drawTableRow([
+            player.name || 'Unnamed player',
+            playerType.label,
+            player.tshirtSize || '-',
+            role,
+            Number(pointsPaid || 0).toLocaleString(),
+            playerContacts[player.id] || '-',
+            player.age ?? '-',
+          ])
         })
       }
 

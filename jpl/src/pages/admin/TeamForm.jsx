@@ -365,9 +365,6 @@ export default function TeamForm() {
                 {visibleTeams.map((team) => {
                   const owner = players.find((player) => player.id === team.ownerPlayerId)
                   const iconPlayer = players.find((player) => player.id === team.iconPlayerId)
-                  const rosterPlayers = (team.rosterPlayerIds || [])
-                    .map((playerId) => players.find((player) => player.id === playerId))
-                    .filter(Boolean)
                   return (
                     <tr key={team.id}>
                       <td>
@@ -392,16 +389,6 @@ export default function TeamForm() {
                       <td>
                         <div className="admin-team-roster">
                           <strong>{team.rosterCount} / {AUCTION_MAX_ROSTER_SIZE} players</strong>
-                          {rosterPlayers.length > 0 && (
-                            <div className="admin-team-roster-names">
-                              {rosterPlayers.map((player) => (
-                                <span key={player.id}>
-                                  {player.photoUrl && <img src={resolvePhotoUrl(player.photoUrl)} alt="" />}
-                                  {player.name}
-                                </span>
-                              ))}
-                            </div>
-                          )}
                         </div>
                       </td>
                       <td>{team.remainingPoints?.toLocaleString() ?? '—'} pts</td>
