@@ -116,14 +116,14 @@ export default function AuctionResultAnimation({ players, teams }) {
           <div className="live-screen-unsold-pulse" aria-hidden="true" />
           <svg className="live-screen-unsold-wickets" viewBox="0 0 1200 700" aria-hidden="true">
             <g className="live-screen-stumps">
-              <rect className="live-screen-stump-left" x="565" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
-              <rect className="live-screen-stump-middle" x="591" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
-              <rect className="live-screen-stump-right" x="617" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
-              <rect className="live-screen-bail live-screen-bail-left" x="568" y="102" width="64" height="10" rx="5" fill="#ffd54f" />
+              <rect className="live-screen-stump-left" x="205" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-stump-middle" x="231" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-stump-right" x="257" y="110" width="18" height="180" rx="9" fill="#f3cf91" />
+              <rect className="live-screen-bail live-screen-bail-left" x="208" y="102" width="64" height="10" rx="5" fill="#ffd54f" />
             </g>
             <circle className="live-screen-unsold-ball" cx="0" cy="0" r="24" fill="#d84b3f" />
             <path className="live-screen-unsold-ball-seam" d="M-9-19 Q12-2 -9 19" />
-            <circle className="live-screen-unsold-impact" cx="600" cy="205" r="24" fill="none" stroke="#ffd54f" strokeWidth="8" />
+            <circle className="live-screen-unsold-impact" cx="240" cy="205" r="24" fill="none" stroke="#ffd54f" strokeWidth="8" />
           </svg>
           <div className="live-screen-unsold-card">
             <CircleX size={48} aria-hidden="true" />
