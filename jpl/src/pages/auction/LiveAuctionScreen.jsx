@@ -13,19 +13,6 @@ import './LiveAuctionScreen.css'
 const EMPTY_LIST = []
 const formatPoints = (points) => `${Number(points || 0).toLocaleString()} pts`
 
-function AuctionLeagueTitle({ className }) {
-  return (
-    <p className={className}>
-      <span className="is-red">JAIN</span>{' '}
-      <span className="is-yellow">PREMIER</span>{' '}
-      <span className="is-white">LEAGUE</span>{' '}
-      <span className="is-white">·</span>{' '}
-      <span className="is-green">NANDANI</span>{' '}
-      <span className="is-blue">SEASON - 1</span>
-    </p>
-  )
-}
-
 export default function LiveAuctionScreen() {
   const [overview, setOverview] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -73,7 +60,6 @@ export default function LiveAuctionScreen() {
           <>
             <div className="live-screen-feature-grid">
               <div className="live-screen-player">
-                <AuctionLeagueTitle className="live-screen-league-title live-screen-active-league" />
                 <div className="live-screen-player-identity">
                   <div className="live-screen-photo-frame">
                     {currentPlayer.photoUrl
@@ -155,7 +141,6 @@ export default function LiveAuctionScreen() {
           </>
         ) : overview && auction.status === 'idle' ? (
           <div className="live-screen-pre-auction">
-            <AuctionLeagueTitle className="live-screen-league-title live-screen-pre-auction-league" />
             <div className="live-screen-pre-auction-copy">
               <p className="live-screen-pre-auction-eyebrow">THE BIDDING BATTLE IS ALMOST HERE</p>
               <h1>The auction floor is ready.</h1>

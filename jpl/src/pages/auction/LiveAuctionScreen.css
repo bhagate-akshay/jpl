@@ -513,11 +513,14 @@
 
 .live-screen-player {
   display: grid;
-  grid-template-columns: 390px minmax(0, 1fr);
+  grid-template-columns: 410px minmax(0, 1fr);
   align-items: center;
   gap: 36px;
   min-height: 470px;
   padding: 22px 28px 22px 22px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .live-screen-player-identity {
@@ -539,6 +542,29 @@
   height: 100%;
   object-fit: contain;
   object-position: center;
+}
+
+@media (min-width: 1051px) {
+  .live-screen-player {
+    align-items: stretch;
+    padding-block: 0;
+    border-top: 0;
+    border-bottom: 0;
+  }
+
+  .live-screen-player-identity {
+    display: flex;
+  }
+
+  .live-screen-photo-frame {
+    height: 100%;
+    aspect-ratio: auto;
+    box-sizing: border-box;
+  }
+
+  .live-screen-player-info {
+    align-self: center;
+  }
 }
 
 .live-screen-photo-frame span {
@@ -854,46 +880,6 @@
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
-.live-screen-league-title {
-  margin: 0;
-  color: #f4c98c;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-  text-align: center;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
-  white-space: nowrap;
-}
-
-.live-screen-league-title .is-red { color: #ff0000; }
-.live-screen-league-title .is-yellow { color: #ffff00; }
-.live-screen-league-title .is-white { color: #ffffff; }
-.live-screen-league-title .is-green { color: #00ff00; }
-.live-screen-league-title .is-blue { color: #0000ff; }
-
-.live-screen-pre-auction-league {
-  grid-column: 1 / -1;
-  width: 90%;
-  justify-self: center;
-  font-size: min(calc(2.2vw + 10px), calc(2.9vw), 42px);
-}
-
-.live-screen-active-league {
-  grid-column: 1 / -1;
-  width: 90%;
-  margin: 0 auto 18px;
-  color: #a95f32;
-  font-size: clamp(18px, 2.2vw, 28px);
-}
-
-.live-screen-active-league .is-red,
-.live-screen-active-league .is-yellow,
-.live-screen-active-league .is-white,
-.live-screen-active-league .is-green,
-.live-screen-active-league .is-blue {
-  color: #a95f32;
-}
-
 .live-screen-pre-auction-copy {
   position: relative;
   z-index: 1;
@@ -1080,7 +1066,7 @@
   }
 
   .live-screen-player {
-    grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
+    grid-template-columns: minmax(294px, 410px) minmax(0, 1fr);
   }
 
   .live-screen-player-info > h1 {
@@ -1113,16 +1099,6 @@
     margin-top: 12px;
   }
 
-  .live-screen-pre-auction-league {
-    width: 90%;
-    font-size: min(calc(2vw + 10px), calc(2.9vw), 18px);
-  }
-
-  .live-screen-active-league {
-    font-size: clamp(12px, 3.5vw, 18px);
-    white-space: normal;
-  }
-
   .live-screen-pre-auction-description {
     margin-bottom: 20px;
   }
@@ -1150,7 +1126,7 @@
   }
 
   .live-screen-photo-frame {
-    max-width: 390px;
+    max-width: 410px;
   }
 
   .live-screen-player-info {
