@@ -65,7 +65,10 @@ export default function LiveAuction() {
           <span className="live-auction-brand-mark"><Gavel size={24} strokeWidth={1.8} aria-hidden="true" /></span>
           <strong>Cricket Auction</strong>
         </Link>
-        <span className="live-auction-header-label"><span aria-hidden="true" /> LIVE BOARD</span>
+        <nav className="live-auction-header-nav" aria-label="Live auction">
+          <Link className="live-auction-header-link" to="/teams">Meet the teams</Link>
+          <span className="live-auction-header-label"><span aria-hidden="true" /> LIVE BOARD</span>
+        </nav>
       </header>
 
       <div className="live-auction-content" id="live-auction-board">
