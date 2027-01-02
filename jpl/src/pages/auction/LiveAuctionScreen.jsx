@@ -142,33 +142,32 @@ export default function LiveAuctionScreen() {
         ) : overview && auction.status === 'idle' ? (
           <div className="live-screen-pre-auction">
             <div className="live-screen-pre-auction-copy">
-              <p className="live-screen-pre-auction-eyebrow">THE BIDDING BATTLE IS ALMOST HERE</p>
-              <h1>The auction floor is ready.</h1>
-              <p className="live-screen-pre-auction-description">
-                Teams are set and players are waiting. Stay tuned — the first player is up as soon as bidding begins.
-              </p>
-              <div className="live-screen-pre-auction-stats" aria-label="Auction details">
-                <article>
-                  <UsersRound size={18} aria-hidden="true" />
-                  <div><strong>{queuedPlayerCount}</strong><span>Players ready</span></div>
-                </article>
-                <article>
-                  <Trophy size={18} aria-hidden="true" />
-                  <div><strong>{teams.length}</strong><span>Teams competing</span></div>
-                </article>
-                <article>
-                  <Gavel size={18} aria-hidden="true" />
-                  <div><strong>{formatPoints(AUCTION_OPENING_BID_POINTS)}</strong><span>Opening bid</span></div>
-                </article>
-              </div>
+              <p className="live-screen-pre-auction-eyebrow">JAIN PREMIER LEAGUE | VEER SEVA DAL NANDANI</p>
+              <h1>The auction starts here.</h1>
             </div>
-            <div className="live-screen-pre-auction-art" aria-hidden="true">
-              <div className="live-screen-pre-auction-orbit">
-                <span><Trophy size={56} strokeWidth={1.4} /></span>
+            <div className="live-screen-pre-auction-stats" role="group" aria-label="Auction details">
+              <article>
+                <UsersRound size={26} aria-hidden="true" />
+                <div><strong>{queuedPlayerCount}</strong><span>Players ready</span></div>
+              </article>
+              <div className="live-screen-pre-auction-art">
+                <div className="live-screen-pre-auction-orbit">
+                  <span>
+                    <img
+                      className="live-screen-pre-auction-logo"
+                      src={resolvePhotoUrl('/assets/teams/jpl.png')}
+                      alt="Jain Premier League logo"
+                    />
+                  </span>
+                </div>
+                <i className="live-screen-pre-auction-ball" aria-hidden="true" />
+                <i className="live-screen-pre-auction-spark live-screen-pre-auction-spark-one" aria-hidden="true" />
+                <i className="live-screen-pre-auction-spark live-screen-pre-auction-spark-two" aria-hidden="true" />
               </div>
-              <i className="live-screen-pre-auction-ball" />
-              <i className="live-screen-pre-auction-spark live-screen-pre-auction-spark-one" />
-              <i className="live-screen-pre-auction-spark live-screen-pre-auction-spark-two" />
+              <article>
+                <Trophy size={26} aria-hidden="true" />
+                <div><strong>{teams.length}</strong><span>Teams competing</span></div>
+              </article>
             </div>
           </div>
         ) : (
