@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, Trophy } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, Pause, Play, Trophy } from 'lucide-react'
 import { getTeams } from '../../services/teamService'
 import { resolvePhotoUrl } from '../../utils/importValidation'
 import './TeamShowcase.css'
@@ -52,14 +51,6 @@ export default function TeamShowcase() {
 
   return (
     <main className="live-auction-page team-showcase-page">
-      <header className="live-auction-header">
-        <Link className="live-auction-brand" to="/auction/live">
-          <span className="live-auction-brand-mark"><ArrowLeft size={20} aria-hidden="true" /></span>
-          <strong>Cricket Auction</strong>
-        </Link>
-        <span className="live-auction-header-label">JPL TEAMS</span>
-      </header>
-
       <section className="team-showcase" aria-label="JPL team slideshow">
         <div className="team-showcase-heading">
           <p className="live-auction-eyebrow"><Trophy size={14} aria-hidden="true" /> THE LINEUP</p>
